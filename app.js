@@ -4132,8 +4132,8 @@ async function addAccount() {
     placeholder: '输入账号名称或下单手机号',
   });
   if (!name) return;
-  // 看起来像手机号 → 先建号，再查远程库存替换
-  const isPhone = /^1\d{10}$/.test(name);
+  // 纯数字按下单手机号处理，不限制号码长度。
+  const isPhone = /^\d+$/.test(name);
   const id = genAccountId();
   accounts[id] = {
     name: isPhone ? phoneMask(name) : name,
@@ -4189,8 +4189,8 @@ async function changeAccountPhone(id) {
     inputmode: 'numeric',
   });
   if (!input) return;
-  if (!/^1\d{10}$/.test(input)) {
-    showToast('⚠️ 请输入 11 位手机号');
+  if (!/^\d+$/.test(input)) {
+    showToast('⚠️ 手机号只能包含数字');
     return;
   }
   if (input === oldPhone) {
@@ -4358,7 +4358,7 @@ function renderStockPhoneRows() {
     const el = document.getElementById('stockPhone' + i);
     const val = el && el.value ? String(el.value).replace(/"/g, '') : '';
     html += `<div class="stock-phone-row">
-      <input type="tel" inputmode="numeric" maxlength="11" id="stockPhone${i}" class="stock-phone-input" placeholder="下单手机号 ${i + 1}" value="${val}">
+      <input type="tel" inputmode="numeric" id="stockPhone${i}" class="stock-phone-input" placeholder="下单手机号 ${i + 1}" value="${val}">
       ${stockPhoneRows > 1 ? `<button class="acc-mini danger stock-phone-del" onclick="removeStockPhoneRow(${i})" title="删除此行">✕</button>` : ''}
     </div>`;
   }
