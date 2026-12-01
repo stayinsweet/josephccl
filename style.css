@@ -168,6 +168,9 @@ html, body {
 .stat-card .num.hr-num { color: var(--hr-color); }
 .stat-card .num.sp-num { color: var(--sp-color); }
 .stat-card .num.ex-num { color: var(--ex-color); }
+.stat-card .num.s-num { color: #C9A227; }
+.stat-card .num.a-num { color: #7A8FA8; }
+.stat-card .num.b-num { color: #B08050; }
 .stat-card .lbl { font-size: 11px; color: var(--brown-200); margin-top: 2px; line-height: 1.3; word-break: keep-all; }
 .stat-collect { min-width: 88px; }
 .collect-slash { font-size: 13px; font-weight: 600; color: var(--brown-200); }
@@ -362,6 +365,9 @@ html, body {
 .rarity-title.hr-title { color: #5A9038; }
 .rarity-title.sp-title { color: #2E9088; }
 .rarity-title.ex-title { color: #B06038; }
+.rarity-title.s-title { color: #C9A227; }
+.rarity-title.a-title { color: #7A8FA8; }
+.rarity-title.b-title { color: #B08050; }
 .rarity-title.type-title { color: var(--orange-700); }
 .card-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 
@@ -386,6 +392,9 @@ html, body {
 .card-cell.hr .placeholder { background: linear-gradient(135deg, #C0DCA0, #8AB860); }
 .card-cell.sp .placeholder { background: linear-gradient(135deg, #A8E0DC, #50B8B0); }
 .card-cell.ex .placeholder { background: linear-gradient(135deg, #F0C8B0, #D07850); }
+.card-cell.s .placeholder { background: linear-gradient(135deg, #F0E0A0, #C9A227); }
+.card-cell.a .placeholder { background: linear-gradient(135deg, #C8D4E0, #7A8FA8); }
+.card-cell.b .placeholder { background: linear-gradient(135deg, #E0C8B0, #B08050); }
 .card-cell .placeholder img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
 .card-cell .cid { display: none; }
 .card-cell .cname { font-size: 10px; color: var(--brown-200); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -399,6 +408,9 @@ html, body {
 .card-cell.hr  { --rbg: rgba(138,184,96,0.92); }
 .card-cell.sp  { --rbg: rgba(80,184,176,0.92); }
 .card-cell.ex  { --rbg: rgba(208,120,80,0.92); }
+.card-cell.s   { --rbg: rgba(201,162,39,0.92); }
+.card-cell.a   { --rbg: rgba(122,143,168,0.92); }
+.card-cell.b   { --rbg: rgba(176,128,80,0.92); }
 .card-cell .placeholder::after {
   content: attr(data-cid); position: absolute; left: 4px; bottom: 4px;
   background: var(--rbg); color: white; font-size: 10px; font-weight: 700;
@@ -413,6 +425,14 @@ html, body {
 }
 .card-cell.zero .badge { background: var(--brown-100); color: var(--brown-200); box-shadow: none; }
 .card-cell.zero { opacity: 0.4; }
+
+/* 加购图鉴（dfw）：展示在奇遇池下方，满 N 抽解锁 */
+.jiagou-btn { margin-left: auto; padding: 5px 12px; border: 1.5px solid var(--orange-300); background: var(--white); color: var(--orange-600); font-size: 12px; font-weight: 700; border-radius: 8px; cursor: pointer; font-family: inherit; }
+.jiagou-btn:active { transform: scale(0.94); }
+.jiagou-hint { font-size: 12px; color: var(--brown-200); margin: -6px 0 10px; }
+.jiagou-cell .placeholder { aspect-ratio: 1; }
+.jiagou-cell .placeholder::after { display: none; }
+.jiagou-cell.locked .placeholder img { opacity: 0.35; filter: grayscale(100%); }
 
 /* 录入页：页签 + 卡片网格 容器 */
 .entry-section {

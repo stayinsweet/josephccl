@@ -1,82 +1,15 @@
 // ==================== CARD DATA ====================
-// 卡池配置：ranges = [卡牌类型, 稀有度, 起始编号, 结束编号]，同稀有度跨类型连续编号
-const POOLS = {
-  xiari: {
-    name: '🏖️ 夏日池',
-    imgDir: 'images/夏日池',
-    ranges: [
-      ['日常卡', 'r', 1, 9],
-      ['日常卡', 'pr', 1, 3],
-      ['音乐卡', 'sr', 1, 10],
-      ['音乐卡', 'pr', 4, 8],
-      ['涂鸦卡', 'ssr', 1, 5],
-      ['路透卡', 'pr', 9, 18],
-      ['拍立得', 'ur', 1, 4],
-      ['镂空卡', 'hr', 1, 3],
-      ['衣料卡', 'hr', 4, 4],
-    ],
-    specials: ['签名照', '晞咘咘', '泡泡玛特盲盒'],
-    // 特典名 → 图片文件名（不含扩展名）映射；未列出的同名取图片
-    specialImgs: {
-      签名照: '签名照',
-      晞咘咘: '棉花娃娃',
-      泡泡玛特盲盒: '泡泡玛特盲盒',
-    },
-  },
-  junuan: {
-    name: '🍊 橘暖池',
-    imgDir: 'images/橘暖池',
-    ranges: [
-      ['角色卡', 'r', 1, 14],
-      ['角色卡', 'pr', 1, 9],
-      ['拼图卡', 'sr', 1, 9],
-      ['月历卡', 'ssr', 1, 12],
-      ['工艺卡', 'sp', 1, 3],
-      ['未公开角色卡', 'ur', 1, 2],
-    ],
-    specials: ['未公开亲签拍立得', '阿玛尼手链', '阿玛尼墨镜', '安热沙防晒'],
-    specialImgs: {
-      未公开亲签拍立得: '拍立得',
-      阿玛尼手链: '手链',
-      阿玛尼墨镜: '眼镜',
-      安热沙防晒: '防晒',
-    },
-  },
-  // 小卡池：仅随手机号库存同步展示，不参与录入，也不参与任何满赠叠加
-  xiaoka: {
-    name: '🎴 小卡池',
-    imgDir: 'images/小卡池',
-    ranges: [
-      ['吴老狗', 'ssr', 1, 3],
-      ['日常卡', 'ssr', 4, 8],
-      ['吴老狗', 'pr', 1, 2],
-    ],
-    specials: [],
-    specialImgs: {},
-  },
-};
-
-const RARITY_INFO = {
-  r: { label: 'R', icon: '🎵' },
-  pr: { label: 'PR', icon: '📸' },
-  sr: { label: 'SR', icon: '👗' },
-  ssr: { label: 'SSR', icon: '💎' },
-  ur: { label: 'UR', icon: '🏆' },
-  hr: { label: 'HR', icon: '🎴' },
-  sp: { label: 'SP', icon: '✨' },
-  ex: { label: '特殊奖励', icon: '🎁' },
-};
-
-// 稳定渲染顺序
-const RARITY_ORDER = ['r', 'pr', 'sr', 'ssr', 'sp', 'ur', 'hr', 'ex'];
+// 所有卡池/稀有度/奖励等数据均由 config.js 的 CFG 提供（按 URL 参数选版本）。
+// 卡池配置两种形态：
+//   1) ranges+specials：编号卡（ccl 夏日/橘暖/小卡池）
+//   2) levels：具名商品卡（dfw 大富翁，每档等级若干具名奖品，id = rarity+序号）
+const POOLS = CFG.pools;
+const RARITY_INFO = CFG.rarityInfo;
+const RARITY_ORDER = CFG.rarityOrder;
+const POOL_PNG_IDS = CFG.pngIds || {};
 
 // 缓存：每池的卡牌数组 / id 列表 / 稀有度顺序 / 卡牌类型顺序
 const _poolCardsCache = {};
-// png 扩展名的编号卡（按池区分，其余编号卡为 jpg）
-const POOL_PNG_IDS = {
-  junuan: new Set(['r10', 'r11', 'r12', 'r13']),
-  xiaoka: new Set(['ssr4', 'ssr5', 'ssr6', 'ssr7', 'ssr8']),
-};
 // 编号卡图片路径：统一小写（橘暖池 r10-13、小卡池 ssr4-8 为 png 其余 jpg）
 function numberedImgPath(pool, id) {
   const dir = POOLS[pool].imgDir;
@@ -93,29 +26,45 @@ function poolCards(pool) {
   if (_poolCardsCache[pool]) return _poolCardsCache[pool];
   const def = POOLS[pool];
   const cards = [];
-  for (const [type, rarity, start, end] of def.ranges) {
-    for (let n = start; n <= end; n++) {
-      const id = rarity + n;
-      cards.push({
-        id,
-        type,
-        rarity,
-        num: n,
-        name: type,
-        img: numberedImgPath(pool, id),
+  if (def.levels) {
+    // 具名商品卡（dfw）：每档等级若干具名奖品，id = rarity+序号（如 s1/a1/b1）
+    for (const lv of def.levels) {
+      lv.items.forEach((name, i) => {
+        cards.push({
+          id: lv.rarity + (i + 1),
+          type: lv.label,
+          rarity: lv.rarity,
+          num: i + 1,
+          name,
+          img: `${def.imgDir}/${lv.label}/${name}.jpg`,
+        });
       });
     }
-  }
-  def.specials.forEach((name, i) => {
-    cards.push({
-      id: 'ex' + (i + 1),
-      type: '特殊奖励',
-      rarity: 'ex',
-      num: i + 1,
-      name,
-      img: specialImgPath(pool, name),
+  } else {
+    for (const [type, rarity, start, end] of def.ranges) {
+      for (let n = start; n <= end; n++) {
+        const id = rarity + n;
+        cards.push({
+          id,
+          type,
+          rarity,
+          num: n,
+          name: type,
+          img: numberedImgPath(pool, id),
+        });
+      }
+    }
+    def.specials.forEach((name, i) => {
+      cards.push({
+        id: 'ex' + (i + 1),
+        type: '特殊奖励',
+        rarity: 'ex',
+        num: i + 1,
+        name,
+        img: specialImgPath(pool, name),
+      });
     });
-  });
+  }
   _poolCardsCache[pool] = cards;
   return cards;
 }
@@ -127,10 +76,12 @@ function poolRarities(pool) {
   const set = new Set(poolCards(pool).map(c => c.rarity));
   return RARITY_ORDER.filter(r => set.has(r));
 }
-// 该池出现的卡牌类型（按 ranges 首次出现顺序，特典排末尾）
+// 该池出现的卡牌类型（按 ranges/levels 首次出现顺序，特典排末尾）
 function poolTypes(pool) {
+  const def = POOLS[pool];
+  if (def.levels) return def.levels.map(lv => lv.label);
   const types = [];
-  for (const [type] of POOLS[pool].ranges) {
+  for (const [type] of def.ranges) {
     if (!types.includes(type)) types.push(type);
   }
   return types;
@@ -147,24 +98,74 @@ function maxNumForRarity(pool, rarity) {
 }
 
 // ── 卡池角色划分 ────────────────────────────────────────────
-// 全部卡池（含小卡池）：数据结构、账号合并、清空、手机号库存导入按此遍历
-const ALL_POOLS = ['xiari', 'junuan', 'xiaoka'];
-// 参与满赠叠加的池（小卡池不参与任何满赠）：totalDraws 等满赠口径按此遍历
-const BONUS_POOLS = ['xiari', 'junuan'];
-// 参与录入的池（手动输入/截图识别/一键保留网格）：小卡池仅由库存同步，不可录入
-const ENTRY_POOLS = ['xiari', 'junuan'];
+// 全部卡池（数据结构、账号合并、清空、手机号库存导入按此遍历）
+const ALL_POOLS = CFG.poolOrder;
+// 参与满赠叠加的池：totalDraws 等满赠口径按此遍历
+const BONUS_POOLS = CFG.bonusPools;
+// 参与录入的池（手动输入/截图识别/一键保留网格）
+const ENTRY_POOLS = CFG.entryPools;
+// 仅图鉴展示、不参与统计/录入的池（dfw 的加购池）
+const DISPLAY_ONLY_POOLS = CFG.displayOnlyPools || [];
 // 一键保留「一键应用 N 张」仅生效的稀有度，其余稀有度保持原张数
-const QUICK_RARITIES = ['r', 'sr', 'ssr', 'pr'];
-// 操作页展示的卡池：手动模式=双池（小卡池不参与录入）；
-// 库存模式=三池（小卡池可见，普通状态只读展示、保留模式可调）；
-// 许愿卡进行中仅双池（每满 300 选 3 的口径不含小卡池）
+const QUICK_RARITIES = CFG.quickRarities;
+// 操作页展示的卡池：手动模式=录入池；库存模式=全部池（剔除仅展示池）；
+// 许愿卡进行中仅录入池
 function entryPoolsForView() {
   if (opMode === 'wish') return ENTRY_POOLS;
-  return isStockMode() ? ALL_POOLS : ENTRY_POOLS;
+  return isStockMode()
+    ? ALL_POOLS.filter(p => !DISPLAY_ONLY_POOLS.includes(p))
+    : ENTRY_POOLS;
 }
-// 三池空计数模板
+// 空计数模板（按版本池列表生成）
 function emptyCounts() {
-  return { xiari: {}, junuan: {}, xiaoka: {} };
+  const o = {};
+  for (const p of ALL_POOLS) o[p] = {};
+  return o;
+}
+// 录入/OCR 用空计数（仅录入池）
+function emptyEntryCounts() {
+  const o = {};
+  for (const p of ENTRY_POOLS) o[p] = {};
+  return o;
+}
+// 默认卡池（当前版本第一个录入池）
+function defaultPool() {
+  return ENTRY_POOLS[0] || ALL_POOLS[0] || 'xiari';
+}
+// 池短名（满赠档位标签用；回退到池名）
+function poolShort(pool) {
+  const def = POOLS[pool];
+  return (def && (def.short || def.name)) || pool;
+}
+// 通知弹窗本地存储 key（按活动版本隔离）
+function noticeKey(kind) {
+  const suffix = kind === 'version' ? 'notice_version' : 'notice_dismiss';
+  return APP_TYPE === 'ccl' ? `ccg_${suffix}` : `ccg_${APP_TYPE}_${suffix}`;
+}
+// 动态设置页面标题 / 副标题 / 移动端标题
+function applyAppTitle() {
+  if (CFG.title) {
+    document.title = CFG.title;
+    const meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (meta) meta.setAttribute('content', CFG.title);
+  }
+  const h1 = document.querySelector('.header-title h1');
+  if (h1 && CFG.title) h1.textContent = CFG.title;
+  const sub = document.querySelector('.header-subtitle');
+  if (sub && CFG.subtitle) sub.textContent = CFG.subtitle;
+  const fd = document.getElementById('floatDraw');
+  if (fd) {
+    fd.dataset.href = CFG.floatHref || '';
+    const ft = fd.querySelector('.float-draw-text');
+    if (ft) ft.textContent = CFG.floatLabel || '去抽一发';
+    const fc = fd.querySelector('.float-draw-circle');
+    if (fc && CFG.floatImg) fc.style.backgroundImage = `url('${CFG.floatImg}')`;
+    fd.style.display = CFG.floatShow ? '' : 'none';
+  }
+  const qInput = document.getElementById('purgeQuickInput');
+  if (qInput) qInput.value = CFG.purgeDefault || 1;
+  const qHint = document.querySelector('.purge-quick-hint');
+  if (qHint && CFG.purgeQuickHint) qHint.textContent = CFG.purgeQuickHint;
 }
 
 // ==================== STATE ====================
@@ -174,8 +175,17 @@ function emptyCounts() {
 // 'manual' = 手动录入模式：手动 ± / 直填 / 截图 OCR 录入全部开放
 // 模式持久化在 localStorage(ccg_app_mode)，可通过顶栏按钮运行时切换
 // （toggleAppMode），UI 显隐由 applyAppMode() 同步，业务用 isStockMode() 判断。
+// 模式存储 key（按活动版本隔离）
+function modeSwitchKey() {
+  return 'ccg_' + APP_TYPE + '_app_mode';
+}
+// 模式开关：仅单一模式的版本（dfw 只 manual）直接固定；多模式版本读本地存储
 let APP_MODE =
-  localStorage.getItem('ccg_app_mode') === 'manual' ? 'manual' : 'stock';
+  CFG.modes && CFG.modes.length === 1
+    ? CFG.modes[0]
+    : localStorage.getItem(modeSwitchKey()) === 'manual'
+      ? 'manual'
+      : 'stock';
 function isStockMode() {
   return APP_MODE === 'stock';
 }
@@ -184,106 +194,25 @@ let cardCounts = emptyCounts();
 let history = [];
 let cardImages = emptyCounts();
 
-// 个人满赠档位 — pool 字段为空=双池合计判定；指定 pool=单池抽数判定
-// TR1=夏日池10抽, TR2=橘暖池10抽；其余按双池合计
-const PERSONAL_BONUS = [
-  { draws: 10, rewards: ['TR1'], pool: 'xiari' },
-  { draws: 10, rewards: ['TR2'], pool: 'junuan' },
-  { draws: 20, rewards: ['TR3'] },
-  { draws: 30, rewards: ['TR4'] },
-  { draws: 40, rewards: ['TR5', 'TR6'] },
-  { draws: 50, rewards: ['TR7'] },
-  { draws: 60, rewards: ['TR8'] },
-  { draws: 70, rewards: ['TR9'] },
-  { draws: 80, rewards: ['TR10'] },
-  { draws: 90, rewards: ['TR11'] },
-  { draws: 100, rewards: ['夏日100'], pool: 'xiari' },
-  { draws: 100, rewards: ['橘暖100'], pool: 'junuan' },
-  { draws: 120, rewards: ['白瓷卡'] },
-  { draws: 150, rewards: ['水敏卡'] },
-  { draws: 150, rewards: ['夏日150'], pool: 'xiari' },
-  { draws: 150, rewards: ['橘暖150'], pool: 'junuan' },
-  { draws: 180, rewards: ['仿真cd'] },
-  { draws: 200, rewards: ['夏日200'], pool: 'xiari' },
-  { draws: 200, rewards: ['橘暖200'], pool: 'junuan' },
-  { draws: 210, rewards: ['卡套'] },
-  { draws: 240, rewards: ['仿真拍立得1'] },
-  { draws: 270, rewards: ['仿真拍立得2'] },
-  { draws: 300, rewards: ['许愿卡'], note: '可许愿三张，可叠加', stack: true },
-];
+// 个人满赠档位 — pool 字段为空=合计判定；指定 pool=单池抽数判定
+const PERSONAL_BONUS = CFG.personalBonus;
 const PERSONAL_BONUS_TOTAL = PERSONAL_BONUS.reduce(
   (s, m) => s + m.rewards.length,
   0,
-); // 奖励卡位按数组自动统计（当前 24），避免加档位后忘更新
+); // 奖励卡位按数组自动统计，避免加档位后忘更新
 
-// 奖励卡名 → 图片文件名映射（不含扩展名）
-const REWARD_IMGS = {
-  TR1: 'tr1',
-  TR2: 'tr2',
-  TR3: 'tr3',
-  TR4: 'tr4',
-  TR5: 'tr5',
-  TR6: 'tr6',
-  TR7: 'tr7',
-  TR8: 'tr8',
-  TR9: 'tr9',
-  TR10: 'tr10',
-  TR11: 'tr11',
-  TR12: 'tr12',
-  白瓷卡: 'tr12',
-  水敏卡: '水敏卡',
-  仿真cd: '仿真cd',
-  卡套: '卡套',
-  仿真拍立得1: '仿真拍立得',
-  仿真拍立得2: '仿真拍立得2',
-  许愿卡: '许愿卡',
-  特典卡1: '特典1',
-  特典卡2: '特典 2',
-  特典卡3: '特典 3',
-  特典卡4: '特典 4',
-  特典卡5: '特典 5',
-  特典卡6: '特典 6',
-  特典卡7: '特典 7',
-  特典卡8: '特典 8',
-  特典卡9: '特典 9',
-  限时卡1: '限时1',
-  限时卡2: '限时2',
-  限时卡3: '限时3',
-  宣传卡: '宣传',
-  小狗卡: '小狗卡',
-  尖叫之夜: '尖叫之夜卡',
-  蓝柚子: '蓝柚子',
-  绿柚子: '绿柚子',
-};
+// 奖励卡图片路径（由版本配置提供）
 function rewardImg(name) {
-  const dir = name.startsWith('特典')
-    ? '全员满赠'
-    : name.startsWith('限时') ||
-        name.startsWith('宣传') ||
-        YUZU_REWARDS.includes(name) ||
-        PURGE_BONUS_REWARDS.includes(name)
-      ? '额外奖励'
-      : '个人满赠';
-  return `images/${dir}/${REWARD_IMGS[name] || name}.jpg`;
+  return CFG.rewardImg(name);
 }
 
-// 全员满赠档位（全员抽数达标 + 个人双池合计>=10抽 才解锁）— 特典卡1-7
-const GLOBAL_BONUS = [
-  { draws: 30000, card: '特典卡1' },
-  { draws: 60000, card: '特典卡2' },
-  { draws: 90000, card: '特典卡3' },
-  { draws: 120000, card: '特典卡4' },
-  { draws: 150000, card: '特典卡5' },
-  { draws: 180000, card: '特典卡6' },
-  { draws: 210000, card: '特典卡7' },
-  { draws: 230000, card: '特典卡8' },
-  { draws: 250000, card: '特典卡9' },
-];
+// 全员满赠档位（全员抽数达标 + 个人达门槛 才解锁）
+const GLOBAL_BONUS = CFG.globalBonus;
 // 全员抽数（代码常量，手动更新）— 全员满赠按此值判定
-const GLOBAL_TOTAL_DRAWS = 252299;
-// 个人满赠门槛：全员达标后还需个人双池合计 >= 此值才有资格获取特典卡
-const GLOBAL_PERSONAL_MIN = 10;
-let currentPool = 'xiari';
+const GLOBAL_TOTAL_DRAWS = CFG.globalTotalDraws;
+// 个人满赠门槛：全员达标后还需个人合计 >= 此值才有资格获取全员满赠奖励
+const GLOBAL_PERSONAL_MIN = CFG.globalPersonalMin;
+let currentPool = defaultPool();
 let currentTab = 'collection';
 let groupMode = 'type'; // 'rarity' | 'type'
 let modalCard = null;
@@ -293,18 +222,53 @@ let opMode = null;
 let opSnapshot = null; // 进入一键保留前的 cardCounts 快照（退出/导出后恢复）
 let wishCounts = null; // 许愿卡草稿选择（不写入 cardCounts，不影响统计）
 let wishLimit = 0; // 许愿卡可选张数上限（双池每满 300 张可选 3 张）
-// 额外奖励（限时礼 / 宣传礼）用户确认状态
-let extraRewards = {
-  限时时段: null,
-  宣传达标: false,
-  宣传下单时间: '',
-  柚子夏日10: false,
-  柚子夏日20: false,
-  柚子橘暖10: false,
-  柚子橘暖20: false,
-  消除满5: false,
-  消除满15: false,
-};
+// ==================== 额外奖励（配置驱动） ====================
+// 额外奖励统一由 CFG.extras 定义，每组：{ key, title, colorClass, confirmKind, intro,
+//   tiers:[{key,label,sub,rewards}], cards, cardTier }。confirmKind: radio|check|bool。
+// extraRewards 状态 = 所有 tier.key 的扁平布尔表（radio=单选其一，check/bool=多项）。
+function extraGroup(key) {
+  return (CFG.extras || []).find(g => g.key === key);
+}
+function extraTierKeys() {
+  const keys = [];
+  for (const g of CFG.extras || []) for (const t of g.tiers) keys.push(t.key);
+  return keys;
+}
+// 默认额外奖励状态：全 false
+function defaultExtraRewards() {
+  const o = {};
+  for (const k of extraTierKeys()) o[k] = false;
+  return o;
+}
+// 迁移旧数据：老 ccl 用「限时时段」字符串存单选；新模型用 0-2/3-6/7-24 布尔
+function migrateExtraRewards(old) {
+  const out = defaultExtraRewards();
+  if (!old) return out;
+  for (const k of extraTierKeys()) out[k] = !!old[k];
+  if (old['限时时段']) {
+    const g = extraGroup('limited');
+    if (g) for (const t of g.tiers) out[t.key] = t.key === old['限时时段'];
+  }
+  return out;
+}
+// 某组已解锁奖励卡名（Set）。requiresRecord 组（如宣传礼）需有抽卡记录才解锁
+function extraGroupUnlocked(group, extra, hasRecord) {
+  const set = new Set();
+  if (group.requiresRecord && !hasRecord) return set;
+  for (const t of group.tiers)
+    if (extra && extra[t.key]) t.rewards.forEach(n => set.add(n));
+  return set;
+}
+// 全部额外奖励已解锁卡名（Set）
+function extraUnlockedSet(extra, hasRecord) {
+  const s = new Set();
+  for (const g of CFG.extras || [])
+    for (const n of extraGroupUnlocked(g, extra, hasRecord)) s.add(n);
+  return s;
+}
+
+// 额外奖励（限时礼 / 宣传礼 / 柚子 / 消除）用户确认状态
+let extraRewards = defaultExtraRewards();
 
 // 多账号：accounts = { id: {name, cardCounts, history, cardImages, extraRewards} }
 // activeAccountId 为真实 id 或 'all'（合并视图）；accountOrder 为显示顺序
@@ -318,38 +282,17 @@ function emptyAccountData() {
     cardCounts: emptyCounts(),
     history: [],
     cardImages: emptyCounts(),
-    extraRewards: {
-      限时时段: null,
-      宣传达标: false,
-      宣传下单时间: '',
-      柚子夏日10: false,
-      柚子夏日20: false,
-      柚子橘暖10: false,
-      柚子橘暖20: false,
-      消除满5: false,
-      消除满15: false,
-    },
-  };
-}
-// 默认 extraRewards
-function defaultExtraRewards() {
-  return {
-    限时时段: null,
-    宣传达标: false,
-    宣传下单时间: '',
-    柚子夏日10: false,
-    柚子夏日20: false,
-    柚子橘暖10: false,
-    柚子橘暖20: false,
-    消除满5: false,
-    消除满15: false,
+    extraRewards: defaultExtraRewards(),
   };
 }
 
 // ==================== PERSISTENCE ====================
 // 双模式数据分家：手动/库存各自独立存储，互不共享
 function modeStorageKey(mode) {
-  return mode === 'stock' ? 'ccg2_stock_data' : 'ccg2_data';
+  const suffix = mode === 'stock' ? 'stock_data' : 'data';
+  return APP_TYPE === 'ccl'
+    ? `ccg2_${suffix}`
+    : `ccg2_${APP_TYPE}_${suffix}`;
 }
 function loadData() {
   try {
@@ -399,7 +342,7 @@ function loadData() {
     if (!acc.cardCounts) acc.cardCounts = emptyCounts();
     if (!acc.cardImages) acc.cardImages = emptyCounts();
     if (!acc.history) acc.history = [];
-    if (!acc.extraRewards) acc.extraRewards = defaultExtraRewards();
+    acc.extraRewards = migrateExtraRewards(acc.extraRewards);
     for (const pool of ALL_POOLS) {
       if (!acc.cardCounts[pool]) acc.cardCounts[pool] = {};
       if (!acc.cardImages[pool]) acc.cardImages[pool] = {};
@@ -499,19 +442,14 @@ function computeMergedGlobals() {
     }
   }
   // extraRewards 派生并集（仅展示，确认动作被 guard）
-  extraRewards = {
-    限时时段:
-      accountOrder
-        .map(id => accounts[id] && accounts[id].extraRewards.限时时段)
-        .find(Boolean) || null,
-    宣传达标: accountOrder.some(
-      id => accounts[id] && accounts[id].extraRewards.宣传达标,
-    ),
-    宣传下单时间:
-      accountOrder
-        .map(id => accounts[id] && accounts[id].extraRewards.宣传下单时间)
-        .find(Boolean) || '',
-  };
+  extraRewards = defaultExtraRewards();
+  for (const k of extraTierKeys())
+    extraRewards[k] = accountOrder.some(
+      id =>
+        accounts[id] &&
+        accounts[id].extraRewards &&
+        accounts[id].extraRewards[k],
+    );
 }
 // 切换账号（单账号或合并视图）
 function switchAccount(id) {
@@ -539,8 +477,8 @@ function cardInfo(id) {
   return cardByID(currentPool, id);
 }
 
-// 双池合计抽数（按下单 id 合并计算，即所有卡的计数总和）
-// 双池合计抽数（满赠口径：小卡池不参与任何满赠叠加）
+// 合计抽数（按下单 id 合并计算，即所有卡的计数总和）
+// 合计抽数（满赠口径：小卡池不参与任何满赠叠加）
 function totalDraws() {
   let total = 0;
   for (const pool of BONUS_POOLS) {
@@ -554,10 +492,10 @@ function xiaokaTotalDraws() {
   for (const cnt of Object.values(cardCounts.xiaoka || {})) total += cnt;
   return total;
 }
-// 双池合计去重收集数（不含 ex 特典卡）
+// 合计去重收集数（不含 ex 特典卡）
 function collectedCount() {
   let count = 0;
-  for (const pool of ['xiari', 'junuan']) {
+  for (const pool of BONUS_POOLS) {
     const c = cardCounts[pool] || {};
     for (const card of poolCards(pool)) {
       if (card.rarity === 'ex') continue;
@@ -566,10 +504,10 @@ function collectedCount() {
   }
   return count;
 }
-// 双池普通卡总数（不含 ex）
+// 满赠池普通卡总数（不含 ex）
 function poolTotalCount() {
   let count = 0;
-  for (const pool of ['xiari', 'junuan']) {
+  for (const pool of BONUS_POOLS) {
     for (const card of poolCards(pool)) {
       if (card.rarity === 'ex') continue;
       count++;
@@ -631,135 +569,24 @@ function globalUnlockedCount() {
   }
   return n;
 }
-// 限时卡是否解锁（按用户确认的下单时段）
-function limitedUnlocked(name) {
-  const t = extraRewards.限时时段;
-  if (!t) return false;
-  const set =
-    t === '0-2'
-      ? ['限时卡1', '限时卡2', '限时卡3']
-      : t === '3-6'
-        ? ['限时卡1', '限时卡2']
-        : t === '7-24'
-          ? ['限时卡3']
-          : [];
-  return set.includes(name);
+// 某组额外奖励是否已确认过任一档位
+function extraGroupConfirmed(group, extra) {
+  return group.tiers.some(t => !!(extra && extra[t.key]));
 }
-// 宣传卡是否解锁（有抽卡记录 + 用户自勾达标）
-function promoUnlocked() {
-  return totalDraws() > 0 && !!extraRewards.宣传达标;
-}
-// 限时礼已解锁卡数（0/2/3）
-function limitedUnlockedCount() {
-  const t = extraRewards.限时时段;
-  if (t === '0-2') return 3;
-  if (t === '3-6') return 2;
-  if (t === '7-24') return 1;
-  return 0;
-}
-// 柚子限时礼：7.25-7.27下单抽卡，用户分四种情况自确认（夏日/橘暖 各 满10/满20）
-const YUZU_REWARDS = ['小狗卡', '尖叫之夜', '蓝柚子', '绿柚子'];
-const YUZU_CARD_TIERS = {
-  小狗卡: '攻玉杀青 · 夏日池满10抽',
-  尖叫之夜: '攻玉杀青 · 夏日池满20抽',
-  蓝柚子: '攻玉杀青 · 橘暖池满10抽',
-  绿柚子: '攻玉杀青 · 橘暖池满20抽',
-};
-const YUZU_TIERS = [
-  {
-    key: '柚子夏日10',
-    label: '攻玉杀青 夏日池满 10 抽',
-    rewards: ['小狗卡'],
-    rewardText: '小狗卡',
-  },
-  {
-    key: '柚子夏日20',
-    label: '攻玉杀青 夏日池满 20 抽',
-    rewards: ['尖叫之夜', '小狗卡'],
-    rewardText: '尖叫之夜 + 小狗卡',
-  },
-  {
-    key: '柚子橘暖10',
-    label: '攻玉杀青 橘暖池满 10 抽',
-    rewards: ['蓝柚子'],
-    rewardText: '蓝柚子',
-  },
-  {
-    key: '柚子橘暖20',
-    label: '攻玉杀青 橘暖池满 20 抽',
-    rewards: ['蓝柚子', '绿柚子'],
-    rewardText: '蓝柚子 + 绿柚子',
-  },
-];
-// 是否勾选过任一柚子档位
-function yuzuConfirmed() {
-  return YUZU_TIERS.some(t => !!extraRewards[t.key]);
-}
-// 柚子卡是否解锁（对应档位已自确认；共享卡任一含它的档位勾选即解锁）
-function yuzuUnlocked(name) {
-  return YUZU_TIERS.some(
-    t => !!extraRewards[t.key] && t.rewards.includes(name),
-  );
-}
-// 柚子限时礼已解锁卡数（0-4）
-function yuzuUnlockedCount() {
-  return YUZU_REWARDS.filter(name => yuzuUnlocked(name)).length;
-}
-// 一键消除礼：使用「一键保留」消除的卡牌张数分档，用户自确认（满5 / 满15 两档，满15 含满5）
-const PURGE_BONUS_REWARDS = ['消除5', '消除15'];
-const PURGE_BONUS_CARD_TIERS = {
-  消除5: '一键消除 ≥ 5 张',
-  消除15: '一键消除 ≥ 15 张',
-};
-const PURGE_BONUS_TIERS = [
-  {
-    key: '消除满5',
-    label: '一键消除满 5 张',
-    rewards: ['消除5'],
-    rewardText: '消除5',
-  },
-  {
-    key: '消除满15',
-    label: '一键消除满 15 张',
-    rewards: ['消除5', '消除15'],
-    rewardText: '消除5 + 消除15',
-  },
-];
-// 是否勾选过任一消除档位
-function purgeBonusConfirmed() {
-  return PURGE_BONUS_TIERS.some(t => !!extraRewards[t.key]);
-}
-// 消除奖励卡是否解锁（对应档位已自确认）
-function purgeBonusUnlocked(name) {
-  return PURGE_BONUS_TIERS.some(
-    t => !!extraRewards[t.key] && t.rewards.includes(name),
-  );
-}
-// 一键消除礼已解锁卡数（0-2）
-function purgeBonusUnlockedCount() {
-  return PURGE_BONUS_REWARDS.filter(name => purgeBonusUnlocked(name)).length;
-}
-// 额外奖励已解锁总数（限时 + 宣传 + 柚子 + 消除）
+// 额外奖励已解锁总数
 function extraUnlockedCount() {
-  if (isMergedView()) {
-    const c = mergedUnlockedByCategory();
-    return (
-      c.limited.size + c.promo.size + c.yuzu.size + c.purgeBonus.size
-    );
-  }
-  return (
-    limitedUnlockedCount() +
-    (promoUnlocked() ? 1 : 0) +
-    yuzuUnlockedCount() +
-    purgeBonusUnlockedCount()
-  );
+  if (isMergedView()) return mergedUnlockedByCategory().extra.size;
+  return extraUnlockedSet(extraRewards, totalDraws() > 0).size;
 }
-const EXTRA_TOTAL = 10; // 限时3 + 宣传1 + 柚子4 + 消除2
+// 额外奖励总卡位（限时 + 宣传 + 柚子 + 消除 等，按版本配置）
+function extraTotal() {
+  return (CFG.extras || []).reduce((s, g) => s + g.cards.length, 0);
+}
 
 // ==================== 多账号：按账号计算奖励解锁（纯函数，不碰全局）====================
 function accountTotalDraws(acc) {
   let t = 0;
-  for (const pool of ['xiari', 'junuan'])
+  for (const pool of BONUS_POOLS)
     for (const cnt of Object.values((acc.cardCounts || {})[pool] || {}))
       t += cnt;
   return t;
@@ -773,12 +600,11 @@ function accountPersonalTierUnlocked(acc, m) {
   const val = m.pool ? accountPoolDraws(acc, m.pool) : accountTotalDraws(acc);
   return val >= m.draws;
 }
-// 返回该账号已解锁的奖励卡名，分四类 Set
+// 返回该账号已解锁的奖励卡名，分三类 Set：personal / global / extra
 function accountUnlockedByCategory(acc) {
   const personal = new Set(),
     global = new Set(),
-    limited = new Set(),
-    promo = new Set();
+    extra = new Set();
   for (const m of PERSONAL_BONUS) {
     const val = m.pool ? accountPoolDraws(acc, m.pool) : accountTotalDraws(acc);
     const unlocked = m.stack ? Math.floor(val / m.draws) > 0 : val >= m.draws;
@@ -788,45 +614,18 @@ function accountUnlockedByCategory(acc) {
   for (const m of GLOBAL_BONUS) {
     if (GLOBAL_TOTAL_DRAWS >= m.draws && eligible) global.add(m.card);
   }
-  const t = acc.extraRewards && acc.extraRewards.限时时段;
-  const limitedSet =
-    t === '0-2'
-      ? ['限时卡1', '限时卡2', '限时卡3']
-      : t === '3-6'
-        ? ['限时卡1', '限时卡2']
-        : t === '7-24'
-          ? ['限时卡3']
-          : [];
-  limitedSet.forEach(n => limited.add(n));
-  if (
-    accountTotalDraws(acc) > 0 &&
-    acc.extraRewards &&
-    acc.extraRewards.宣传达标
-  )
-    promo.add('宣传卡');
-  // 柚子限时礼：账号自确认的四种档位
-  const yuzu = new Set();
-  for (const t of YUZU_TIERS) {
-    if (acc.extraRewards && acc.extraRewards[t.key])
-      t.rewards.forEach(n => yuzu.add(n));
-  }
-  // 一键消除礼：账号自确认的两档
-  const purgeBonus = new Set();
-  for (const t of PURGE_BONUS_TIERS) {
-    if (acc.extraRewards && acc.extraRewards[t.key])
-      t.rewards.forEach(n => purgeBonus.add(n));
-  }
-  return { personal, global, limited, promo, yuzu, purgeBonus };
+  const hasRecord = accountTotalDraws(acc) > 0;
+  for (const g of CFG.extras || [])
+    for (const n of extraGroupUnlocked(g, acc.extraRewards || {}, hasRecord))
+      extra.add(n);
+  return { personal, global, extra };
 }
 // 合并视图：各账号各类取并集
 function mergedUnlockedByCategory() {
   const agg = {
     personal: new Set(),
     global: new Set(),
-    limited: new Set(),
-    promo: new Set(),
-    yuzu: new Set(),
-    purgeBonus: new Set(),
+    extra: new Set(),
   };
   for (const id of accountOrder) {
     const acc = accounts[id];
@@ -838,14 +637,7 @@ function mergedUnlockedByCategory() {
 }
 function mergedUnlockedSet() {
   const c = mergedUnlockedByCategory();
-  return new Set([
-    ...c.personal,
-    ...c.global,
-    ...c.limited,
-    ...c.promo,
-    ...c.yuzu,
-    ...c.purgeBonus,
-  ]);
+  return new Set([...c.personal, ...c.global, ...c.extra]);
 }
 // 任一账号该确认字段为真
 function anyAccountExtraConfirmed(field) {
@@ -858,6 +650,16 @@ function anyAccountExtraConfirmed(field) {
 }
 
 // ==================== POOL & TAB ====================
+// 收藏页卡池页签：按版本池列表动态渲染（小卡池仅库存模式显示）
+function renderCollectionPoolTabs() {
+  const container = document.querySelector('#tab-collection .pool-tabs');
+  if (!container) return;
+  container.innerHTML = ALL_POOLS.map(p => {
+    const def = POOLS[p];
+    const hide = p === 'xiaoka' && !isStockMode();
+    return `<button class="pool-tab${p === currentPool ? ' active' : ''}" data-pool="${p}" onclick="switchPool('${p}')" style="${hide ? 'display:none;' : ''}">${def.name}</button>`;
+  }).join('');
+}
 function switchPool(pool) {
   currentPool = pool;
   document
@@ -897,9 +699,9 @@ function switchTab(tab) {
   }
   if (tab === 'history') renderHistory();
   if (tab === 'entry') {
-    // 当前模式操作页不含该卡池时回落到夏日池（手动模式不含小卡池）
+    // 当前模式操作页不含该卡池时回落到默认录入池
     if (!entryPoolsForView().includes(currentPool)) {
-      currentPool = 'xiari';
+      currentPool = defaultPool();
       document
         .querySelectorAll('.pool-tab')
         .forEach(b =>
@@ -1003,7 +805,7 @@ function buildRewardCards() {
     const cat = mergedUnlockedByCategory();
     PERSONAL_BONUS.forEach(m => {
       const tierLabel = m.pool
-        ? `${m.pool === 'xiari' ? '夏日' : '橘暖'}池${m.draws}抽`
+        ? `${poolShort(m.pool)}池${m.draws}抽`
         : `${m.draws}抽`;
       m.rewards.forEach(name => {
         list.push({
@@ -1022,36 +824,16 @@ function buildRewardCards() {
         unlocked: cat.global.has(m.card),
       });
     });
-    ['限时卡1', '限时卡2', '限时卡3'].forEach((name, i) => {
-      list.push({
-        name,
-        source: '限时礼',
-        tier: i < 2 ? '0-2h / 3-6h' : '0-2h / 7-24h',
-        unlocked: cat.limited.has(name),
+    for (const g of CFG.extras || []) {
+      g.cards.forEach(name => {
+        list.push({
+          name,
+          source: g.title,
+          tier: g.cardTier[name] || '',
+          unlocked: cat.extra.has(name),
+        });
       });
-    });
-    list.push({
-      name: '宣传卡',
-      source: '宣传礼',
-      tier: '达标+有记录',
-      unlocked: cat.promo.has('宣传卡'),
-    });
-    YUZU_REWARDS.forEach(name =>
-      list.push({
-        name,
-        source: '柚子限时礼',
-        tier: YUZU_CARD_TIERS[name],
-        unlocked: cat.yuzu.has(name),
-      }),
-    );
-    PURGE_BONUS_REWARDS.forEach(name =>
-      list.push({
-        name,
-        source: '一键消除',
-        tier: PURGE_BONUS_CARD_TIERS[name],
-        unlocked: cat.purgeBonus.has(name),
-      }),
-    );
+    }
     return list;
   }
   // 单账号视图
@@ -1059,7 +841,7 @@ function buildRewardCards() {
   PERSONAL_BONUS.forEach(m => {
     const unlocked = personalTierUnlocked(m);
     const tierLabel = m.pool
-      ? `${m.pool === 'xiari' ? '夏日' : '橘暖'}池${m.draws}抽`
+      ? `${poolShort(m.pool)}池${m.draws}抽`
       : `${m.draws}抽`;
     m.rewards.forEach(name => {
       if (m.stack) {
@@ -1089,36 +871,17 @@ function buildRewardCards() {
       unlocked: GLOBAL_TOTAL_DRAWS >= m.draws && personalEligible,
     });
   });
-  ['限时卡1', '限时卡2', '限时卡3'].forEach((name, i) => {
-    list.push({
-      name,
-      source: '限时礼',
-      tier: i < 2 ? '0-2h / 3-6h' : '0-2h / 7-24h',
-      unlocked: limitedUnlocked(name),
+  for (const g of CFG.extras || []) {
+    const set = extraGroupUnlocked(g, extraRewards, total > 0);
+    g.cards.forEach(name => {
+      list.push({
+        name,
+        source: g.title,
+        tier: g.cardTier[name] || '',
+        unlocked: set.has(name),
+      });
     });
-  });
-  list.push({
-    name: '宣传卡',
-    source: '宣传礼',
-    tier: '达标+有记录',
-    unlocked: promoUnlocked(),
-  });
-  YUZU_REWARDS.forEach(name =>
-    list.push({
-      name,
-      source: '柚子限时礼',
-      tier: YUZU_CARD_TIERS[name],
-      unlocked: yuzuUnlocked(name),
-    }),
-  );
-  PURGE_BONUS_REWARDS.forEach(name =>
-    list.push({
-      name,
-      source: '一键消除',
-      tier: PURGE_BONUS_CARD_TIERS[name],
-      unlocked: purgeBonusUnlocked(name),
-    }),
-  );
+  }
   return list;
 }
 function renderRewardPool() {
@@ -1133,7 +896,7 @@ function renderRewardPool() {
   PERSONAL_BONUS.forEach(m => {
     const unlocked = personalTierUnlocked(m);
     const tierLabel = m.pool
-      ? `${m.pool === 'xiari' ? '夏日' : '橘暖'}池${m.draws}抽`
+      ? `${poolShort(m.pool)}池${m.draws}抽`
       : `${m.draws}抽`;
     m.rewards.forEach(name => {
       // 许愿卡叠加：显示已获张数 + 备注
@@ -1186,48 +949,6 @@ function renderRewardPool() {
   const pUnlocked = personalCards.filter(c => c.unlocked).length;
   const gUnlocked = globalCards.filter(c => c.unlocked).length;
 
-  // 限时礼 / 宣传礼（带确认按钮的分组）
-  const limitedCards = [
-    {
-      name: '限时卡1',
-      tier: '0-2h / 3-6h',
-      unlocked: limitedUnlocked('限时卡1'),
-    },
-    {
-      name: '限时卡2',
-      tier: '0-2h / 3-6h',
-      unlocked: limitedUnlocked('限时卡2'),
-    },
-    {
-      name: '限时卡3',
-      tier: '0-2h / 7-24h',
-      unlocked: limitedUnlocked('限时卡3'),
-    },
-  ];
-  const promoCards = [
-    { name: '宣传卡', tier: '达标+有记录', unlocked: promoUnlocked() },
-  ];
-  const lUnlocked = limitedCards.filter(c => c.unlocked).length;
-  const rUnlocked = promoCards.filter(c => c.unlocked).length;
-  const lConfirmed = !!extraRewards.限时时段;
-  const rConfirmed = !!extraRewards.宣传达标;
-  // 柚子限时礼
-  const yuzuCards = YUZU_REWARDS.map(name => ({
-    name,
-    tier: YUZU_CARD_TIERS[name],
-    unlocked: yuzuUnlocked(name),
-  }));
-  const yUnlocked = yuzuCards.filter(c => c.unlocked).length;
-  const yConfirmed = yuzuConfirmed();
-  // 一键消除
-  const pbCards = PURGE_BONUS_REWARDS.map(name => ({
-    name,
-    tier: PURGE_BONUS_CARD_TIERS[name],
-    unlocked: purgeBonusUnlocked(name),
-  }));
-  const pbUnlocked = pbCards.filter(c => c.unlocked).length;
-  const pbConfirmed = purgeBonusConfirmed();
-
   const renderConfirmGroup = (
     title,
     sub,
@@ -1256,14 +977,33 @@ function renderRewardPool() {
         .join('')}</div>
     </div>`;
 
+  // 额外奖励（限时礼/宣传礼/柚子/消除等）按配置生成
+  const extraGroupsHtml = (CFG.extras || [])
+    .map(g => {
+      const set = extraGroupUnlocked(g, extraRewards, total > 0);
+      const cards = g.cards.map(name => ({
+        name,
+        tier: g.cardTier[name] || '',
+        unlocked: set.has(name),
+      }));
+      const unlocked = cards.filter(c => c.unlocked).length;
+      const confirmed = extraGroupConfirmed(g, extraRewards);
+      return renderConfirmGroup(
+        g.title,
+        `${unlocked}/${g.cards.length}`,
+        cards,
+        g.colorClass,
+        confirmed,
+        `openExtraConfirm('${g.key}')`,
+      );
+    })
+    .join('');
+
   panel.innerHTML = `
     <div class="panel-title"><span class="title-bar"></span>奖励卡池 <span class="panel-sub">满赠自动解锁，不可手动加减</span></div>
     ${renderGroup('个人满赠', `${pUnlocked}/${PERSONAL_BONUS_TOTAL}`, personalCards, 'rw-personal')}
     ${renderGroup('全员满赠', `${gUnlocked}/${GLOBAL_BONUS.length}`, globalCards, 'rw-global')}
-    ${renderConfirmGroup('限时礼', `${lUnlocked}/3`, limitedCards, 'rw-limited', lConfirmed, 'openLimitedConfirm()')}
-    ${renderConfirmGroup('宣传礼', `${rUnlocked}/1`, promoCards, 'rw-promo', rConfirmed, 'openPromoConfirm()')}
-    ${renderConfirmGroup('柚子限时礼', `${yUnlocked}/4`, yuzuCards, 'rw-yuzu', yConfirmed, 'openYuzuConfirm()')}
-    ${renderConfirmGroup('一键消除', `${pbUnlocked}/2`, pbCards, 'rw-purge-bonus', pbConfirmed, 'openPurgeBonusConfirm()')}
+    ${extraGroupsHtml}
   `;
 }
 
@@ -1274,7 +1014,7 @@ function renderRewardPoolMerged(panel) {
   const personalCards = [];
   PERSONAL_BONUS.forEach(m => {
     const tierLabel = m.pool
-      ? `${m.pool === 'xiari' ? '夏日' : '橘暖'}池${m.draws}抽`
+      ? `${poolShort(m.pool)}池${m.draws}抽`
       : `${m.draws}抽`;
     m.rewards.forEach(name => {
       personalCards.push({
@@ -1315,49 +1055,6 @@ function renderRewardPoolMerged(panel) {
   const pUnlocked = cat.personal.size;
   const gUnlocked = cat.global.size;
 
-  const limitedCards = [
-    {
-      name: '限时卡1',
-      tier: '0-2h / 3-6h',
-      unlocked: cat.limited.has('限时卡1'),
-    },
-    {
-      name: '限时卡2',
-      tier: '0-2h / 3-6h',
-      unlocked: cat.limited.has('限时卡2'),
-    },
-    {
-      name: '限时卡3',
-      tier: '0-2h / 7-24h',
-      unlocked: cat.limited.has('限时卡3'),
-    },
-  ];
-  const promoCards = [
-    { name: '宣传卡', tier: '达标+有记录', unlocked: cat.promo.has('宣传卡') },
-  ];
-  const lUnlocked = cat.limited.size;
-  const rUnlocked = cat.promo.size;
-  const lConfirmed = anyAccountExtraConfirmed('限时时段');
-  const rConfirmed = anyAccountExtraConfirmed('宣传达标');
-  // 柚子限时礼（各账号解锁取并集）
-  const yuzuCards = YUZU_REWARDS.map(name => ({
-    name,
-    tier: YUZU_CARD_TIERS[name],
-    unlocked: cat.yuzu.has(name),
-  }));
-  const yUnlocked = cat.yuzu.size;
-  const yConfirmed = YUZU_TIERS.some(t => anyAccountExtraConfirmed(t.key));
-  // 一键消除（各账号解锁取并集）
-  const pbCards = PURGE_BONUS_REWARDS.map(name => ({
-    name,
-    tier: PURGE_BONUS_CARD_TIERS[name],
-    unlocked: cat.purgeBonus.has(name),
-  }));
-  const pbUnlocked = cat.purgeBonus.size;
-  const pbConfirmed = PURGE_BONUS_TIERS.some(t =>
-    anyAccountExtraConfirmed(t.key),
-  );
-
   const renderConfirmGroup = (
     title,
     sub,
@@ -1386,14 +1083,32 @@ function renderRewardPoolMerged(panel) {
         .join('')}</div>
     </div>`;
 
+  // 额外奖励（各账号解锁取并集）
+  const extraGroupsHtml = (CFG.extras || [])
+    .map(g => {
+      const cards = g.cards.map(name => ({
+        name,
+        tier: g.cardTier[name] || '',
+        unlocked: cat.extra.has(name),
+      }));
+      const unlocked = cards.filter(c => c.unlocked).length;
+      const confirmed = g.tiers.some(t => anyAccountExtraConfirmed(t.key));
+      return renderConfirmGroup(
+        g.title,
+        `${unlocked}/${g.cards.length}`,
+        cards,
+        g.colorClass,
+        confirmed,
+        `openExtraConfirm('${g.key}')`,
+      );
+    })
+    .join('');
+
   panel.innerHTML = `
     <div class="panel-title"><span class="title-bar"></span>奖励卡池 <span class="panel-sub">合并视图·各账号解锁取并集</span></div>
     ${renderGroup('个人满赠', `${pUnlocked}/${PERSONAL_BONUS_TOTAL}`, personalCards, 'rw-personal')}
     ${renderGroup('全员满赠', `${gUnlocked}/${GLOBAL_BONUS.length}`, globalCards, 'rw-global')}
-    ${renderConfirmGroup('限时礼', `${lUnlocked}/3`, limitedCards, 'rw-limited', lConfirmed, 'openLimitedConfirm()')}
-    ${renderConfirmGroup('宣传礼', `${rUnlocked}/1`, promoCards, 'rw-promo', rConfirmed, 'openPromoConfirm()')}
-    ${renderConfirmGroup('柚子限时礼', `${yUnlocked}/4`, yuzuCards, 'rw-yuzu', yConfirmed, 'openYuzuConfirm()')}
-    ${renderConfirmGroup('一键消除', `${pbUnlocked}/2`, pbCards, 'rw-purge-bonus', pbConfirmed, 'openPurgeBonusConfirm()')}
+    ${extraGroupsHtml}
   `;
 }
 
@@ -1406,7 +1121,7 @@ function renderOverview() {
   const poolTotal = poolTotalCount();
   const rewardUnlocked =
     personalUnlockedCount() + globalUnlockedCount() + extraUnlockedCount();
-  const rewardTotal = PERSONAL_BONUS_TOTAL + GLOBAL_BONUS.length + EXTRA_TOTAL; // 24 + 9 + 10 = 43
+  const rewardTotal = PERSONAL_BONUS_TOTAL + GLOBAL_BONUS.length + extraTotal();
 
   const poolPct = poolTotal ? Math.round((collected / poolTotal) * 100) : 0;
   const rewardPct = Math.round((rewardUnlocked / rewardTotal) * 100);
@@ -1415,15 +1130,17 @@ function renderOverview() {
     <div class="panel-title"><span class="title-bar"></span>总统计<button class="overview-btn" onclick="openOverviewModal()">📋 总览</button></div>
     <div class="overview-grid">
       <div class="ov-card">
-        <div class="ov-label">双池总抽数</div>
+        <div class="ov-label">${CFG.totalLabel || '总抽数'}</div>
         <div class="ov-num orange">${total}</div>
       </div>
-      <div class="ov-card">
+      ${CFG.hasXiaoka
+        ? `<div class="ov-card">
         <div class="ov-label">小卡池总数</div>
         <div class="ov-num orange">${xiaokaTotalDraws()}</div>
-      </div>
+      </div>`
+        : ''}
       <div class="ov-card">
-        <div class="ov-label">双池图鉴总进度</div>
+        <div class="ov-label">${CFG.collectionLabel || '图鉴总进度'}</div>
         <div class="ov-num">${collected}<span class="ov-slash">/${poolTotal}</span></div>
         <div class="ov-bar-wrap"><div class="ov-bar" style="width:${poolPct}%"></div></div>
         <div class="ov-pct">${poolPct}%</div>
@@ -1434,7 +1151,7 @@ function renderOverview() {
         <div class="ov-num">${rewardUnlocked}<span class="ov-slash">/${rewardTotal}</span></div>
         <div class="ov-bar-wrap"><div class="ov-bar reward" style="width:${rewardPct}%"></div></div>
         <div class="ov-pct">${rewardPct}%</div>
-        <div class="ov-note">含满赠 + 限时礼 + 宣传礼 + 柚子礼 + 消除礼</div>
+        <div class="ov-note">含满赠 + ${(CFG.extras || []).map(g => g.title).join(' + ')}</div>
       </div>
     </div>
   `;
@@ -1442,11 +1159,11 @@ function renderOverview() {
 
 // ==================== OVERVIEW MODAL (总览弹窗) ====================
 let overviewTab = 'owned';
-// 汇总所有展示卡：双池普通卡(不含ex) + 奖励卡
+// 汇总所有展示卡：满赠池普通卡(不含ex) + 奖励卡
 function overviewCards() {
   const list = [];
-  // 双池普通卡（不含特典）
-  for (const pool of ['xiari', 'junuan']) {
+  // 满赠池普通卡（不含特典）
+  for (const pool of BONUS_POOLS) {
     const c = cardCounts[pool] || {};
     for (const card of poolCards(pool)) {
       if (card.rarity === 'ex') continue;
@@ -1479,40 +1196,19 @@ function overviewCards() {
       sub: '全员满赠',
     });
   });
-  // 限时礼
-  ['限时卡1', '限时卡2', '限时卡3'].forEach(name =>
-    list.push({
-      name,
-      img: rewardImg(name),
-      owned: limitedUnlocked(name),
-      sub: '限时礼',
-    }),
-  );
-  // 宣传礼
-  list.push({
-    name: '宣传卡',
-    img: rewardImg('宣传卡'),
-    owned: promoUnlocked(),
-    sub: '宣传礼',
-  });
-  // 柚子限时礼
-  YUZU_REWARDS.forEach(name =>
-    list.push({
-      name,
-      img: rewardImg(name),
-      owned: yuzuUnlocked(name),
-      sub: '柚子限时礼',
-    }),
-  );
-  // 一键消除
-  PURGE_BONUS_REWARDS.forEach(name =>
-    list.push({
-      name,
-      img: rewardImg(name),
-      owned: purgeBonusUnlocked(name),
-      sub: '一键消除',
-    }),
-  );
+  // 额外奖励（限时礼/宣传礼/柚子/消除等）
+  const hasRecord = totalDraws() > 0;
+  for (const g of CFG.extras || []) {
+    const set = extraGroupUnlocked(g, extraRewards, hasRecord);
+    g.cards.forEach(name => {
+      list.push({
+        name,
+        img: rewardImg(name),
+        owned: set.has(name),
+        sub: g.title,
+      });
+    });
+  }
   return list;
 }
 
@@ -1578,7 +1274,7 @@ function nextGlobalTier() {
   return GLOBAL_BONUS.find(m => GLOBAL_TOTAL_DRAWS < m.draws) || null;
 }
 function fmtWan(n) {
-  return n / 10000 + '万';
+  return n >= 10000 ? n / 10000 + '万' : String(n);
 }
 
 function renderBonus() {
@@ -1600,7 +1296,7 @@ function renderBonus() {
     const pVal = pNext.pool ? poolDraws(pNext.pool) : total;
     const pct = Math.min(100, Math.round((pVal / pNext.draws) * 100));
     const pLabel = pNext.pool
-      ? `${pNext.pool === 'xiari' ? '夏日' : '橘暖'}池${pNext.draws}`
+      ? `${poolShort(pNext.pool)}池${pNext.draws}`
       : `${pNext.draws}`;
     pCard = `<div class="bn-next">
       <div class="bn-next-head"><span class="bn-next-label">下一档</span><span class="bn-next-draws">${pLabel}抽</span></div>
@@ -1640,7 +1336,7 @@ function renderBonus() {
     <div class="bn-grid">
       <div class="bn-cell">
         <div class="bn-cell-head"><span>个人满赠</span><button class="bn-detail-btn" onclick="openBonusDetail('personal')">详情</button></div>
-        <div class="bn-cell-sub">已解锁 ${pUnlocked}/${PERSONAL_BONUS_TOTAL} · 双池合计 ${total} 抽</div>
+        <div class="bn-cell-sub">已解锁 ${pUnlocked}/${PERSONAL_BONUS_TOTAL} · 合计 ${total} 抽</div>
         ${pCard}
       </div>
       <div class="bn-cell">
@@ -1660,12 +1356,15 @@ function openBonusDetail(type) {
 
   if (type === 'personal') {
     title = '个人满赠详情';
-    body = `<div class="bm-sub">双池合计 ${total} 抽（夏日 ${poolDraws('xiari')} / 橘暖 ${poolDraws('junuan')}）· 已解锁 ${personalUnlockedCount()}/${PERSONAL_BONUS_TOTAL}</div>`;
+    const breakdown = BONUS_POOLS.map(
+      p => `${poolShort(p)} ${poolDraws(p)}`,
+    ).join(' / ');
+    body = `<div class="bm-sub">合计 ${total} 抽（${breakdown}）· 已解锁 ${personalUnlockedCount()}/${PERSONAL_BONUS_TOTAL}</div>`;
     body += PERSONAL_BONUS.map(m => {
       const unlocked = personalTierUnlocked(m);
       const val = m.pool ? poolDraws(m.pool) : total;
       const label = m.pool
-        ? `${m.pool === 'xiari' ? '夏日' : '橘暖'}${m.draws}`
+        ? `${poolShort(m.pool)}${m.draws}`
         : `${m.draws}`;
       const pct = Math.min(100, Math.round((val / m.draws) * 100));
       let countText, rewardText;
@@ -1690,7 +1389,7 @@ function openBonusDetail(type) {
     title = '全员满赠详情';
     body = `<div class="bm-sub">全员抽数 ${fmtWan(GLOBAL_TOTAL_DRAWS)} · 个人 ${total} 抽${personalEligible ? '' : '（未达 ' + GLOBAL_PERSONAL_MIN + ' 抽门槛）'} · 已解锁 ${globalUnlockedCount()}/${GLOBAL_BONUS.length}</div>`;
     if (!personalEligible) {
-      body += `<div class="ms-hint">⚠️ 全员达标后还需个人双池合计 &gt;= ${GLOBAL_PERSONAL_MIN} 抽才有资格解锁</div>`;
+      body += `<div class="ms-hint">⚠️ 全员达标后还需个人合计 &gt;= ${GLOBAL_PERSONAL_MIN} 抽才有资格解锁</div>`;
     }
     body += GLOBAL_BONUS.map(m => {
       const globalDone = GLOBAL_TOTAL_DRAWS >= m.draws;
@@ -1727,92 +1426,35 @@ function closeBonusModal() {
   }
 }
 
-// ==================== 额外奖励确认（限时礼 / 宣传礼）====================
-let extraModalMode = null; // 'limited' | 'promo' | 'yuzu' | 'purgeBonus'
-const LIMITED_TIERS = [
-  { key: '0-2', label: '开售 0-2 小时', rewards: '限时卡1、2、3' },
-  { key: '3-6', label: '开售 3-6 小时', rewards: '限时卡1、2' },
-  { key: '7-24', label: '开售 7-24 小时', rewards: '限时卡3' },
-];
+// ==================== 额外奖励确认（限时礼 / 宣传礼 / 柚子 / 消除，配置驱动） ====================
+let extraModalGroup = null; // 当前确认的 extra group
 
-function openLimitedConfirm() {
+function openExtraConfirm(groupKey) {
   if (isMergedView()) {
     showToast('请先选择具体账号');
     return;
   }
-  extraModalMode = 'limited';
-  const cur = extraRewards.限时时段;
-  const opts = LIMITED_TIERS.map(
-    t => `
-    <label class="extra-opt ${cur === t.key ? 'active' : ''}" data-val="${t.key}">
-      <input type="radio" name="limitedTier" value="${t.key}" ${cur === t.key ? 'checked' : ''}>
-      <div class="extra-opt-main"><div class="extra-opt-label">${t.label}</div><div class="extra-opt-sub">赠 ${t.rewards}</div></div>
-    </label>`,
-  ).join('');
-  document.getElementById('extraModalTitle').textContent = '限时礼';
-  document.getElementById('extraModalBody').innerHTML = `
-    <div class="bm-sub">选择你的下单时段，解锁对应限时卡</div>
-    <div class="extra-opts">${opts}</div>`;
-  document.getElementById('extraModal').style.display = 'flex';
-}
-
-function openPromoConfirm() {
-  if (isMergedView()) {
-    showToast('请先选择具体账号');
-    return;
-  }
-  extraModalMode = 'promo';
+  const g = extraGroup(groupKey);
+  if (!g) return;
+  extraModalGroup = g;
+  const cur = extraRewards;
   const hasRecord = totalDraws() > 0;
-  const cur = extraRewards;
-  document.getElementById('extraModalTitle').textContent = '宣传礼';
-  document.getElementById('extraModalBody').innerHTML = `
-    <div class="bm-sub">在 xhs/dy/ks 发布奇妙浆果园 ccl 相关内容并满 52👍，且需有盲盒下单记录</div>
-    ${hasRecord ? '' : '<div class="ms-hint">⚠️ 当前无抽卡记录，需先在录入页添加至少 1 张卡</div>'}
-    <label class="extra-opt ${cur.宣传达标 ? 'active' : ''}" data-val="promo">
-      <input type="checkbox" id="promoDone" ${cur.宣传达标 ? 'checked' : ''} ${hasRecord ? '' : 'disabled'}>
-      <div class="extra-opt-main"><div class="extra-opt-label">宣传已达标（满 52👍）</div></div>
+  const opts = g.tiers
+    .map((t, i) => {
+      const input =
+        g.confirmKind === 'radio'
+          ? `<input type="radio" name="extraRadio" value="${t.key}" ${cur[t.key] ? 'checked' : ''}>`
+          : `<input type="checkbox" id="extraOpt${i}" ${cur[t.key] ? 'checked' : ''} ${g.requiresRecord && !hasRecord ? 'disabled' : ''}>`;
+      return `<label class="extra-opt ${cur[t.key] ? 'active' : ''}" data-val="e${i}">
+      ${input}
+      <div class="extra-opt-main"><div class="extra-opt-label">${t.label}</div>${t.sub ? `<div class="extra-opt-sub">${t.sub}</div>` : ''}</div>
     </label>`;
-  document.getElementById('extraModal').style.display = 'flex';
-}
-
-function openYuzuConfirm() {
-  if (isMergedView()) {
-    showToast('请先选择具体账号');
-    return;
-  }
-  extraModalMode = 'yuzu';
-  const cur = extraRewards;
-  document.getElementById('extraModalTitle').textContent = '柚子限时礼';
-  const opts = YUZU_TIERS.map(
-    (t, i) => `
-    <label class="extra-opt ${cur[t.key] ? 'active' : ''}" data-val="yz${i}">
-      <input type="checkbox" id="yuzuOpt${i}" ${cur[t.key] ? 'checked' : ''}>
-      <div class="extra-opt-main"><div class="extra-opt-label">${t.label}</div><div class="extra-opt-sub">送 ${t.rewardText}</div></div>
-    </label>`,
-  ).join('');
+    })
+    .join('');
+  document.getElementById('extraModalTitle').textContent = g.title;
   document.getElementById('extraModalBody').innerHTML = `
-    <div class="bm-sub">7.25-7.27是否分别在夏日池 / 橘暖池抽满对应次数？按实际情况勾选（可多选）：</div>
-    <div class="extra-opts">${opts}</div>`;
-  document.getElementById('extraModal').style.display = 'flex';
-}
-
-function openPurgeBonusConfirm() {
-  if (isMergedView()) {
-    showToast('请先选择具体账号');
-    return;
-  }
-  extraModalMode = 'purgeBonus';
-  const cur = extraRewards;
-  document.getElementById('extraModalTitle').textContent = '一键消除';
-  const opts = PURGE_BONUS_TIERS.map(
-    (t, i) => `
-    <label class="extra-opt ${cur[t.key] ? 'active' : ''}" data-val="pb${i}">
-      <input type="checkbox" id="purgeBonusOpt${i}" ${cur[t.key] ? 'checked' : ''}>
-      <div class="extra-opt-main"><div class="extra-opt-label">${t.label}</div><div class="extra-opt-sub">送 ${t.rewardText}</div></div>
-    </label>`,
-  ).join('');
-  document.getElementById('extraModalBody').innerHTML = `
-    <div class="bm-sub">使用「一键保留」消除的卡牌张数是否达到以下档位？按实际情况勾选（可多选）：</div>
+    <div class="bm-sub">${g.intro}</div>
+    ${g.requiresRecord && !hasRecord ? '<div class="ms-hint">⚠️ 当前无抽卡记录，需先在录入页添加至少 1 张卡</div>' : ''}
     <div class="extra-opts">${opts}</div>`;
   document.getElementById('extraModal').style.display = 'flex';
 }
@@ -1822,31 +1464,30 @@ function confirmExtraModal() {
     showToast('请先选择具体账号');
     return;
   }
-  if (extraModalMode === 'limited') {
-    const checked = document.querySelector('input[name="limitedTier"]:checked');
-    extraRewards.限时时段 = checked ? checked.value : null;
-  } else if (extraModalMode === 'promo') {
-    extraRewards.宣传达标 = !!document.getElementById('promoDone').checked;
-  } else if (extraModalMode === 'yuzu') {
-    YUZU_TIERS.forEach((t, i) => {
-      const el = document.getElementById('yuzuOpt' + i);
-      extraRewards[t.key] = !!(el && el.checked);
-    });
-  } else if (extraModalMode === 'purgeBonus') {
-    PURGE_BONUS_TIERS.forEach((t, i) => {
-      const el = document.getElementById('purgeBonusOpt' + i);
+  const g = extraModalGroup;
+  if (!g) return;
+  if (g.confirmKind === 'radio') {
+    const checked = document.querySelector('input[name="extraRadio"]:checked');
+    for (const t of g.tiers) extraRewards[t.key] = false;
+    if (checked) {
+      const t = g.tiers.find(x => x.key === checked.value);
+      if (t) extraRewards[t.key] = true;
+    }
+  } else {
+    g.tiers.forEach((t, i) => {
+      const el = document.getElementById('extraOpt' + i);
       extraRewards[t.key] = !!(el && el.checked);
     });
   }
   saveData();
   closeExtraModal();
-  renderRewardPool();
+  renderPanels();
   showToast('✅ 已保存');
 }
 
 function closeExtraModal() {
   document.getElementById('extraModal').style.display = 'none';
-  extraModalMode = null;
+  extraModalGroup = null;
 }
 
 // ==================== COLLECTION ====================
@@ -1875,6 +1516,7 @@ function renderCollection() {
   const grid = document.getElementById('collectionGrid');
   const c = cardCounts[currentPool] || {};
   const cards = poolCards(currentPool);
+  const displayOnly = DISPLAY_ONLY_POOLS.includes(currentPool);
 
   // 分组定义：[组标题, 过滤谓词]
   let groups;
@@ -1905,7 +1547,10 @@ function renderCollection() {
     const total = g.cards.length;
     const collected = g.cards.filter(card => (c[card.id] || 0) > 0).length;
     const allDone = collected === total;
-    html += `<div class="rarity-section"><div class="rarity-title ${g.cls}">${g.title}<span class="group-count${allDone ? ' all' : ''}">${collected}/${total}</span></div><div class="card-grid">`;
+    const groupCount = displayOnly
+      ? ''
+      : `<span class="group-count${allDone ? ' all' : ''}">${collected}/${total}</span>`;
+    html += `<div class="rarity-section"><div class="rarity-title ${g.cls}">${g.title}${groupCount}</div><div class="card-grid">`;
     html += g.cards
       .map(card => {
         const imgs =
@@ -1915,18 +1560,72 @@ function renderCollection() {
         const imgHTML = imgSrc
           ? `<img src="${imgSrc}" alt="${card.id}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none;">${idText}</span>`
           : `<span>${idText}</span>`;
-        const nameText = card.rarity === 'ex' ? card.name : card.name;
-        return `<div class="card-cell ${card.rarity} ${(c[card.id] || 0) > 0 ? 'has' : 'zero'}" data-count="${c[card.id] || 0}" onclick="openModal('${card.id}')">
+        const nameText = card.name;
+        const countCls = displayOnly
+          ? ''
+          : ` ${(c[card.id] || 0) > 0 ? 'has' : 'zero'}`;
+        const badge = displayOnly ? '' : `<div class="badge">${c[card.id] || 0}</div>`;
+        return `<div class="card-cell ${card.rarity}${countCls}" data-count="${c[card.id] || 0}" onclick="openModal('${card.id}')">
         <div class="placeholder" data-cid="${idText}">${imgHTML}</div>
         <div class="cid">${idText}</div>
         <div class="cname">${nameText}</div>
-        <div class="badge">${c[card.id] || 0}</div>
+        ${badge}
       </div>`;
       })
       .join('');
     html += '</div></div>';
   }
   grid.innerHTML = html;
+  renderJiagouSection();
+}
+
+// 加购图鉴：展示在奇遇池下方，满 N 抽解锁加购资格（不做页签、不参与统计）
+function renderJiagouSection() {
+  const el = document.getElementById('jiagouSection');
+  if (!el) return;
+  const cfg = CFG.jiagou;
+  if (!cfg || !POOLS.jiagou) {
+    el.style.display = 'none';
+    return;
+  }
+  const total = totalDraws();
+  const threshold = cfg.threshold || 5;
+  const eligible = total >= threshold;
+  const cards = poolCards('jiagou');
+  const cells = cards
+    .map(card => {
+      return `<div class="card-cell jiagou-cell ${eligible ? 'unlocked' : 'locked'}">
+        <div class="placeholder">
+          <img src="${card.img}" alt="${card.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <span style="display:none;">🎁</span>
+        </div>
+        <div class="cname">${card.name}</div>
+      </div>`;
+    })
+    .join('');
+  el.style.display = '';
+  el.innerHTML = `
+    <div class="panel-title">
+      <span class="title-bar"></span>🎁 ${cfg.title || '加购图鉴'}
+      <button class="jiagou-btn" onclick="goJiagou()">🛒 去加购</button>
+    </div>
+    <div class="jiagou-hint">${
+      eligible
+        ? `已解锁加购资格（当前 ${total} 抽）`
+        : `满 ${threshold} 抽解锁加购资格（当前 ${total} 抽）`
+    }</div>
+    <div class="card-grid jiagou-grid">${cells}</div>`;
+}
+
+function goJiagou() {
+  const cfg = CFG.jiagou;
+  if (!cfg) return;
+  if (totalDraws() < (cfg.threshold || 5)) {
+    showToast(`⚠️ 满 ${cfg.threshold || 5} 抽才可加购`);
+    return;
+  }
+  if (cfg.url) window.open(cfg.url, '_blank');
+  else showToast('⚠️ 加购链接未配置');
 }
 
 // ==================== MODAL ====================
@@ -2288,6 +1987,45 @@ function matchCardCounts(text, words, validIDs) {
   return { counts: out, order };
 }
 
+// dfw 具名奖品识别：解析「奖品N:名称」行，按名称映射到录入池卡片 id（加购不参与识别）
+function matchDfwNames(text) {
+  const counts = {};
+  const firstPos = {};
+  const nameToId = {};
+  for (const pool of ENTRY_POOLS) {
+    for (const card of poolCards(pool)) {
+      if (!nameToId[card.name]) nameToId[card.name] = card.id;
+    }
+  }
+  // 按名称长度降序，优先匹配更长名称（避免「冰箱贴」误吞「冰箱贴套组」）
+  const knownNames = Object.keys(nameToId).sort((a, b) => b.length - a.length);
+
+  const lines = text.split(/\n/);
+  let pos = 0;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!/^奖\s*品/i.test(line)) continue;
+    // 去掉「奖品N:」前缀，取名称部分
+    const name = line.replace(/^奖\s*品\s*\d*\s*[:：]\s*/, '').trim();
+    if (!name) continue;
+    const normName = name.replace(/\s+/g, '');
+    for (const known of knownNames) {
+      const normKnown = known.replace(/\s+/g, '');
+      if (normName.includes(normKnown)) {
+        const id = nameToId[known];
+        counts[id] = (counts[id] || 0) + 1;
+        if (firstPos[id] === undefined) firstPos[id] = pos;
+        break;
+      }
+    }
+    pos++;
+  }
+  const order = Object.keys(counts).sort(
+    (a, b) => (firstPos[a] ?? Infinity) - (firstPos[b] ?? Infinity),
+  );
+  return { counts, order };
+}
+
 // 预览图翻阅
 let previewImgs = [];
 let previewIdx = 0;
@@ -2331,8 +2069,8 @@ async function handleScreenshots(event) {
     `🔧 处理 ${files.length} 张截图...`;
   document.getElementById('ocrCount').textContent = '0';
   previewImgs = [];
-  ocrCounts = { xiari: {}, junuan: {} };
-  ocrSelected = { xiari: {}, junuan: {} };
+  ocrCounts = emptyEntryCounts();
+  ocrSelected = emptyEntryCounts();
   ocrExpectedTotal = 0;
 
   let grandExpected = 0;
@@ -2374,15 +2112,19 @@ async function handleScreenshots(event) {
             words.map(w => `"${w.text}"(${w.confidence}%)`).join(', '),
           );
 
-          // 判断本张图属于哪个池（逐图判池，混合上传时各图归各自池）
-          const imgPool = detectPool(fullText) || currentPool;
+          // 判池：具名奖品版本（dfw）固定为第一个录入池；编号卡版本（ccl）按文本判池
+          const imgPool = CFG.ocrNames
+            ? ENTRY_POOLS[0]
+            : detectPool(fullText) || currentPool;
           detectedPools.add(imgPool);
           const validIDs = new Set(poolIDs(imgPool));
           console.log(
             `--- 判池结果：第${fi + 1}张 → ${imgPool}（validIDs ${validIDs.size} 个）---`,
           );
 
-          const matchRes = matchCardCounts(fullText, words, validIDs);
+          const matchRes = CFG.ocrNames
+            ? matchDfwNames(fullText)
+            : matchCardCounts(fullText, words, validIDs);
           const imgCounts = matchRes.counts;
           const matchOrder = matchRes.order;
           console.log('=== 匹配结果 imgCounts ===');
@@ -2463,7 +2205,7 @@ async function handleScreenshots(event) {
   ocrExpectedTotal = grandExpected;
   rebuildOcrCounts();
   let finalTotal = 0;
-  for (const pool of ['xiari', 'junuan']) {
+  for (const pool of ENTRY_POOLS) {
     for (const cnt of Object.values(ocrCounts[pool] || {})) finalTotal += cnt;
   }
   const debugInfo = allDebug.join(' | ').slice(0, 200);
@@ -2482,15 +2224,15 @@ async function handleScreenshots(event) {
 
 // 从 imgResults 重新汇总 ocrCounts + ocrSelected
 function rebuildOcrCounts() {
-  const acc = { xiari: {}, junuan: {} };
+  const acc = emptyEntryCounts();
   for (const r of imgResults) {
     for (const [id, cnt] of Object.entries(r.counts || {})) {
       if (cnt > 0) acc[r.pool][id] = (acc[r.pool][id] || 0) + cnt;
     }
   }
   ocrCounts = acc;
-  ocrSelected = { xiari: {}, junuan: {} };
-  for (const pool of ['xiari', 'junuan']) {
+  ocrSelected = emptyEntryCounts();
+  for (const pool of ENTRY_POOLS) {
     for (const [id, cnt] of Object.entries(ocrCounts[pool] || {})) {
       if (cnt > 0) ocrSelected[pool][id] = cnt;
     }
@@ -2572,7 +2314,10 @@ function imgEditOptionHTML(pool, predicate, selectedId, includePlaceholder) {
     if (!byType[t]) continue;
     html += `<optgroup label="${t}">`;
     for (const c of byType[t]) {
-      html += `<option value="${c.id}"${c.id === selectedId ? ' selected' : ''}>${c.id.toUpperCase()} ${c.name}</option>`;
+      const label = CFG.ocrNames
+        ? c.name
+        : `${c.id.toUpperCase()} ${c.name}`;
+      html += `<option value="${c.id}"${c.id === selectedId ? ' selected' : ''}>${label}</option>`;
     }
     html += '</optgroup>';
   }
@@ -2678,7 +2423,7 @@ function renderOCR() {
   let html = '';
 
   // 两池分区展示，只显示有识别到卡的池
-  for (const pool of ['xiari', 'junuan']) {
+  for (const pool of ENTRY_POOLS) {
     const counts = ocrCounts[pool] || {};
     const hasCards = Object.values(counts).some(c => c > 0);
     if (!hasCards) continue;
@@ -2700,9 +2445,15 @@ function renderOCR() {
         const selected = (ocrSelected[pool] && ocrSelected[pool][id]) || 0;
         totalSelected += selected;
         const active = detected > 0 || selected > 0;
+        const card = cardByID(pool, id);
+        const label = CFG.ocrNames
+          ? card
+            ? card.name
+            : id.toUpperCase()
+          : id.toUpperCase();
         if (active) {
           html += `<div class="ocr-cell has">
-            <span class="ocr-cell-id">${id.toUpperCase()}</span>
+            <span class="ocr-cell-id">${label}</span>
             <div class="ocr-cell-ctrl">
               <button class="ocr-adj-btn" onclick="adjustOCR('${pool}','${id}', -1)">−</button>
               <span class="ocr-cell-cnt">${selected}</span>
@@ -2710,7 +2461,7 @@ function renderOCR() {
             </div>
           </div>`;
         } else {
-          html += `<div class="ocr-cell" onclick="adjustOCR('${pool}','${id}', 1)"><span class="ocr-cell-id">${id.toUpperCase()}</span></div>`;
+          html += `<div class="ocr-cell" onclick="adjustOCR('${pool}','${id}', 1)"><span class="ocr-cell-id">${label}</span></div>`;
         }
       }
       html += '</div>';
@@ -2755,7 +2506,7 @@ function adjustOCR(pool, id, delta) {
 }
 
 function selectAllOCR() {
-  for (const pool of ['xiari', 'junuan']) {
+  for (const pool of ENTRY_POOLS) {
     if (!ocrSelected[pool]) ocrSelected[pool] = {};
     for (const id of poolIDs(pool)) {
       if (id.startsWith('ex')) continue; // 特典不可 OCR
@@ -2765,7 +2516,7 @@ function selectAllOCR() {
   renderOCR();
 }
 function deselectAllOCR() {
-  ocrSelected = { xiari: {}, junuan: {} };
+  ocrSelected = emptyEntryCounts();
   renderOCR();
 }
 
@@ -2775,7 +2526,7 @@ function confirmOCR() {
     return;
   }
   let total = 0;
-  for (const pool of ['xiari', 'junuan']) {
+  for (const pool of ENTRY_POOLS) {
     const sel = ocrSelected[pool] || {};
     const cards = [];
     for (const [id, cnt] of Object.entries(sel)) {
@@ -2803,8 +2554,8 @@ function clearOCR() {
   document.getElementById('ocrLoading').style.display = 'none';
   document.getElementById('ocrStatus').textContent =
     '🤖 识别到的卡号（点击 ± 调整数量）：';
-  ocrCounts = { xiari: {}, junuan: {} };
-  ocrSelected = { xiari: {}, junuan: {} };
+  ocrCounts = emptyEntryCounts();
+  ocrSelected = emptyEntryCounts();
   ocrExpectedTotal = 0;
   imgResults = [];
   document.getElementById('ocrNumbers').innerHTML = '';
@@ -2815,75 +2566,95 @@ function clearOCR() {
   if (hint) hint.innerHTML = '';
 }
 
-// ==================== 操作菜单（一键保留 / 使用许愿卡） ====================
-// 渲染操作菜单（原「一键保留」菜单）：
-// - 单账号视图（仅 stock 模式展示）：三池总数 ≥ 80 才开放「一键保留」
-// - 总账号（合并）视图：双池（不含小卡池）每满 300 张可选 3 张「许愿卡」
+// ==================== 操作菜单（一键保留/消除 / 使用许愿卡） ====================
+// 一键消除抽数口径：ccl=三池合计(grandTotalDraws)；dfw=满赠池合计(totalDraws)
+function purgeDraws() {
+  return CFG.purgeDraws === 'bonus' ? totalDraws() : grandTotalDraws();
+}
+// 一键消除是否已到开放时间（purgeOpenAt 为空=无时间限制）
+function purgeOpened() {
+  if (!CFG.purgeOpenAt) return true;
+  return Date.now() >= new Date(CFG.purgeOpenAt).getTime();
+}
 function renderOpsBar() {
   const bar = document.getElementById('opsBar');
   if (!bar) return;
   if (opMode) {
     // 操作进行中：取消 + 导出
     const isWish = opMode === 'wish';
+    const label = isWish ? '许愿卡' : CFG.purgeLabel;
     bar.innerHTML = `
       <div class="ops-row">
-        <button class="purge-btn" onclick="toggleOpMode()">取消${isWish ? '许愿卡' : '一键保留'}</button>
-        <button class="purge-btn primary" onclick="exportOpData()">导出${isWish ? '许愿卡' : '一键保留'}数据<span class="purge-badge" id="purgeBadge"></span></button>
+        <button class="purge-btn" onclick="toggleOpMode()">取消${label}</button>
+        <button class="purge-btn primary" onclick="exportOpData()">导出${label}数据<span class="purge-badge" id="purgeBadge"></span></button>
       </div>`;
     updatePurgeBadge();
     return;
   }
-  // 一键保留 / 许愿卡均仅真实库存模式提供（手动录入模式不展示操作菜单）
-  if (!isStockMode()) {
+  const total = purgeDraws();
+  const threshold = CFG.purgeThreshold;
+  const purgeLabel = CFG.purgeLabel;
+  const purgeOpen = purgeOpened();
+  // 一键消除：purgeInManual 版本在手动模式也开放；否则仅库存模式
+  const showPurge = CFG.purgeInManual ? true : isStockMode();
+  const showWish = CFG.hasWish && isStockMode();
+  const quota = CFG.hasWish ? wishQuota() : 0;
+  const tDraws = totalDraws();
+
+  const buttons = [];
+  if (showPurge && !isMergedView())
+    buttons.push(
+      `<button class="purge-btn" ${purgeOpen && total >= threshold ? '' : 'disabled'} onclick="toggleOpMode('purge')">✂️ ${purgeLabel}</button>`,
+    );
+  if (showWish)
+    buttons.push(
+      `<button class="purge-btn" ${quota > 0 ? '' : 'disabled'} onclick="toggleOpMode('wish')">🌟 使用许愿卡</button>`,
+    );
+  if (buttons.length === 0) {
     bar.innerHTML = '';
     return;
   }
-  if (isMergedView()) {
-    const quota = wishQuota();
-    const total = totalDraws();
-    bar.innerHTML = `
-      <div class="ops-row">
-        <button class="purge-btn" ${quota > 0 ? '' : 'disabled'} onclick="toggleOpMode('wish')">🌟 使用许愿卡</button>
-      </div>
-      <div class="ops-hint">${quota > 0 ? `双池合计 ${total} 张，本次可选 ${quota} 张许愿卡` : `双池合计每满 300 张可选 3 张许愿卡（当前 ${total} 张）`}</div>`;
-  } else {
-    const quota = wishQuota();
-    const tDraws = totalDraws();
-    const wishHint =
+  let hints = '';
+  if (showPurge && !isMergedView())
+    hints += `<div class="ops-hint">${
+      !purgeOpen
+        ? `⏰ ${CFG.purgeOpenHint || '待开放'} 开启`
+        : total >= threshold
+          ? `合计 ${total} 张`
+          : `满 ${threshold} 张才可${purgeLabel}（当前 ${total} 张）`
+    }</div>`;
+  if (showWish)
+    hints += `<div class="ops-hint">${
       quota > 0
-        ? `双池合计 ${tDraws} 张，本次可选 ${quota} 张许愿卡`
-        : `双池合计每满 300 张可选 3 张许愿卡（当前 ${tDraws} 张）`;
-    const total = grandTotalDraws();
-    bar.innerHTML = `
-      <div class="ops-row">
-        <button class="purge-btn" ${total >= 80 ? '' : 'disabled'} onclick="toggleOpMode('purge')">✂️ 一键保留</button>
-        <button class="purge-btn" ${quota > 0 ? '' : 'disabled'} onclick="toggleOpMode('wish')">🌟 使用许愿卡</button>
-      </div>
-      <div class="ops-hint">${total >= 80 ? `三池合计 ${total} 张` : `三池合计满 80 张才可一键保留（当前 ${total} 张）`}</div>
-      <div class="ops-hint">${wishHint}</div>`;
-  }
+        ? `合计 ${tDraws} 张，本次可选 ${quota} 张许愿卡`
+        : `每满 300 张可选 3 张许愿卡（当前 ${tDraws} 张）`
+    }</div>`;
+  bar.innerHTML = `<div class="ops-row">${buttons.join('')}</div>${hints}`;
 }
-// 进入/取消操作模式（'purge'=一键保留 / 'wish'=使用许愿卡）
+// 进入/取消操作模式（'purge'=一键保留/消除 / 'wish'=使用许愿卡）
 function toggleOpMode(kind) {
   if (!opMode) {
     if (kind === 'purge') {
-      if (!isStockMode()) return; // 一键保留仅真实库存模式提供
+      if (!CFG.purgeInManual && !isStockMode()) return;
       if (isMergedView()) {
         showToast('请先选择具体账号');
         return;
       }
-      if (grandTotalDraws() < 80) {
-        showToast('⚠️ 三池合计满 80 张才可一键保留');
+      if (!purgeOpened()) {
+        showToast(`⏰ ${CFG.purgeOpenHint || '待开放'} 开启`);
+        return;
+      }
+      if (purgeDraws() < CFG.purgeThreshold) {
+        showToast(`⚠️ 满 ${CFG.purgeThreshold} 张才可${CFG.purgeLabel}`);
         return;
       }
       // 进入模式：快照当前 cardCounts，退出/导出后恢复
       opSnapshot = JSON.parse(JSON.stringify(cardCounts));
     } else if (kind === 'wish') {
-      if (!isStockMode()) return; // 许愿卡仅真实库存模式提供
-      // 许愿卡：单账号 / 总账号视图均可使用，按当前视图双池合计算配额
+      if (!CFG.hasWish || !isStockMode()) return; // 许愿卡仅库存模式 + 支持许愿的版本
       const quota = wishQuota();
       if (quota < 1) {
-        showToast('⚠️ 双池合计每满 300 张可选 3 张许愿卡');
+        showToast('⚠️ 每满 300 张可选 3 张许愿卡');
         return;
       }
       wishLimit = quota;
@@ -2920,7 +2691,7 @@ function finishOpMode() {
   renderOpsBar();
   renderEntry();
 }
-// 许愿卡已选张数（双池草稿合计）
+// 许愿卡已选张数（草稿合计）
 function wishSelected() {
   let n = 0;
   for (const pool of ENTRY_POOLS) {
@@ -2958,7 +2729,7 @@ function applyPurgeQuick() {
   updateStats();
   renderPanels();
   updatePurgeBadge();
-  showToast(`✅ 已应用：R/SR/SSR/PR 每张最多保留 ${n} 张（其他稀有度不变）`);
+  showToast(`✅ 已应用：每样最多保留 ${n} 个`);
 }
 // 更新导出按钮角标：purge=与快照的差额；wish=已选/上限
 function updatePurgeBadge() {
@@ -3084,8 +2855,8 @@ async function exportOpData() {
 }
 // ==================== 导出结果弹窗（保留/许愿提交后提示 + 登记） ====================
 // 📝 登记表单链接：一键保留与许愿卡地址不同，分别在此补全（「去登记」按钮新窗口打开）
-const PURGE_REGISTER_URL = 'https://s.qun100.com/link/aiDTv5yHz9b'; // 一键保留登记
-const WISH_REGISTER_URL = 'https://s.qun100.com/link/ajPn1Oneyaa'; // TODO: 许愿卡登记链接，请手动补全
+const PURGE_REGISTER_URL = (CFG.registerUrls && CFG.registerUrls.purge) || ''; // 一键保留登记
+const WISH_REGISTER_URL = (CFG.registerUrls && CFG.registerUrls.wish) || ''; // 许愿卡登记链接
 let opResultIdx = -1; // 弹窗当前对应的记录下标
 let opResultReturnIdx = -1; // 从提示弹窗打开图鉴时记录下标，关闭图鉴后返回提示弹窗
 let opResultIsWish = false; // 当前弹窗对应类型（决定「去登记」跳哪个地址）
@@ -3184,9 +2955,9 @@ function entryCounts(pool) {
 function renderEntry() {
   // 同步操作菜单（门槛/状态随数据与账号变化）
   renderOpsBar();
-  // 当前视图不含该卡池时回落到夏日池（如许愿模式不含小卡池）
+  // 当前视图不含该卡池时回落到默认录入池
   const pools = entryPoolsForView();
-  if (!pools.includes(currentPool)) currentPool = 'xiari';
+  if (!pools.includes(currentPool)) currentPool = defaultPool();
   // 渲染卡池页签
   const tabs = document.getElementById('entryPoolTabs');
   if (tabs) {
@@ -3722,20 +3493,14 @@ function viewPurgeCollection(idx) {
       if (GLOBAL_TOTAL_DRAWS >= m.draws && personalEligible)
         rewardItems.push({ displayName: m.card, imgName: m.card });
     });
-    ['限时卡1', '限时卡2', '限时卡3'].forEach(name => {
-      if (limitedUnlocked(name))
-        rewardItems.push({ displayName: name, imgName: name });
-    });
-    if (promoUnlocked())
-      rewardItems.push({ displayName: '宣传卡', imgName: '宣传卡' });
-    YUZU_REWARDS.forEach(name => {
-      if (yuzuUnlocked(name))
-        rewardItems.push({ displayName: name, imgName: name });
-    });
-    PURGE_BONUS_REWARDS.forEach(name => {
-      if (purgeBonusUnlocked(name))
-        rewardItems.push({ displayName: name, imgName: name });
-    });
+    const hasRecord = liveTotal > 0;
+    for (const g of CFG.extras || []) {
+      const set = extraGroupUnlocked(g, extraRewards, hasRecord);
+      for (const name of g.cards) {
+        if (set.has(name))
+          rewardItems.push({ displayName: name, imgName: name });
+      }
+    }
 
     if (rewardItems.length) {
       html += `<div class="purge-view-pool">🎁 已获得奖励卡牌（${rewardItems.length} 张）</div>`;
@@ -3752,8 +3517,11 @@ function viewPurgeCollection(idx) {
       html =
         '<div style="text-align:center;color:var(--brown-200);padding:30px;">无卡牌数据</div>';
     const isWish = it.type === 'wish';
+    const totalsText = viewPools
+      .map(p => `${poolShort(p)}池${poolTotals[p] || 0}张`)
+      .join('，');
     document.getElementById('bonusModalTitle').innerHTML =
-      `${isWish ? '🌟 许愿清单' : '📖 保留图鉴'} <span style="font-size:12px;color:var(--brown-200);font-weight:500;">夏日池${poolTotals.xiari}张，橘暖池${poolTotals.junuan}张${isWish ? '' : `，奖励卡${rewardItems.length}张`}</span>`;
+      `${isWish ? '🌟 许愿清单' : '📖 保留图鉴'} <span style="font-size:12px;color:var(--brown-200);font-weight:500;">${totalsText}${isWish ? '' : `，奖励卡${rewardItems.length}张`}</span>`;
     document.getElementById('bonusModalBody').innerHTML = html;
     document.getElementById('bonusModal').style.display = 'flex';
   } catch (e) {
@@ -3897,7 +3665,7 @@ function applyImportData(text) {
         if (!acc.cardCounts) acc.cardCounts = emptyCounts();
         if (!acc.cardImages) acc.cardImages = emptyCounts();
         if (!acc.history) acc.history = [];
-        if (!acc.extraRewards) acc.extraRewards = defaultExtraRewards();
+        acc.extraRewards = migrateExtraRewards(acc.extraRewards);
         for (const pool of ALL_POOLS) {
           if (!acc.cardCounts[pool]) acc.cardCounts[pool] = {};
           if (!acc.cardImages[pool]) acc.cardImages[pool] = {};
@@ -3932,7 +3700,7 @@ function applyImportData(text) {
       if (!cardCounts[pool]) cardCounts[pool] = {};
       if (!cardImages[pool]) cardImages[pool] = {};
     }
-    extraRewards = data.extraRewards || defaultExtraRewards();
+    extraRewards = migrateExtraRewards(data.extraRewards);
     history = (data.history || []).map(h =>
       h.accountId ? h : { ...h, accountId: activeAccountId },
     );
@@ -4298,8 +4066,7 @@ function setCardImage(pool, id, frontBase64, backBase64) {
 }
 
 // ==================== 真实库存模式（活动结束：按手机号查远程库存）====================
-const STOCK_API =
-  'https://josephccl-d3go7vizze88241ba-1456400312.ap-shanghai.app.tcloudbase.com/getValue';
+const STOCK_API = CFG.stockApi || '';
 // 手机号 → 账号 id 映射，避免重复导入时重复建号
 function findAccountByPhone(phone) {
   for (const id of Object.keys(accounts)) {
@@ -4481,8 +4248,8 @@ function applyAppMode() {
   // 手动/OCR 子页签：仅 manual 模式显示
   const subTabs = document.querySelector('#tab-entry .sub-tabs');
   if (subTabs) subTabs.style.display = stock ? 'none' : '';
-  const subOcr = document.getElementById('sub-ocr');
-  if (subOcr) subOcr.style.display = 'none'; // 两模式默认都隐藏，manual 下由 switchSubTab 控制
+  // 注：OCR 子页（#sub-ocr）的显隐由 switchSubTab 的 .active class 控制，
+  // 不要再设 inline display，否则会覆盖 .sub-page.active 的 display:block
   // stock 模式提示条：仅 stock 模式显示
   const note = document.getElementById('stockModeNote');
   if (note) note.style.display = stock ? '' : 'none';
@@ -4492,15 +4259,18 @@ function applyAppMode() {
     entryTab.innerHTML = stock
       ? '<span class="tab-icon">🛠️</span>操作'
       : '<span class="tab-icon">✍️</span>录入';
-  // 顶栏模式按钮文案
+  // 顶栏模式按钮文案（仅多模式版本显示；单一模式如 dfw 隐藏）
   const modeBtn = document.getElementById('modeToggleBtn');
-  if (modeBtn) modeBtn.textContent = stock ? '📦 库存' : '✍️ 手动';
-  // 小卡池页签：仅 stock 模式显示（小卡只随手机号库存同步，不参与录入）
-  const xkTab = document.querySelector('.pool-tab[data-pool="xiaoka"]');
-  if (xkTab) {
-    xkTab.style.display = stock ? '' : 'none';
-    if (!stock && currentPool === 'xiaoka') switchPool('xiari');
+  if (modeBtn) {
+    if (CFG.modes && CFG.modes.length === 1) {
+      modeBtn.style.display = 'none';
+    } else {
+      modeBtn.style.display = '';
+      modeBtn.textContent = stock ? '📦 库存' : '✍️ 手动';
+    }
   }
+  // 收藏页卡池页签（含小卡池/加购等按模式显隐）
+  renderCollectionPoolTabs();
   // 撤销按钮：仅 manual 模式显示
   const undoBtn = document.getElementById('undoLastBtn');
   if (undoBtn) undoBtn.style.display = stock ? 'none' : '';
@@ -4510,8 +4280,11 @@ function applyAppMode() {
   // 清空按钮：仅 manual 模式显示（库存以远程同步为准，避免误清账号库存）
   const clearBtn = document.getElementById('clearBtn');
   if (clearBtn) clearBtn.style.display = stock ? 'none' : '';
-  // OCR 依赖 tesseract.js（约 8MB 引擎+语言包按需拉取）：仅 manual 模式加载
-  if (!stock && !document.getElementById('tesseractScript')) {
+  // 截图识别子页签：仅支持 OCR 的版本显示
+  const ocrTab = document.querySelector('.sub-tab[data-sub="ocr"]');
+  if (ocrTab) ocrTab.style.display = CFG.ocr ? '' : 'none';
+  // OCR 依赖 tesseract.js（约 8MB 引擎+语言包按需拉取）：仅 manual 模式且支持 OCR 时加载
+  if (!stock && CFG.ocr && !document.getElementById('tesseractScript')) {
     const s = document.createElement('script');
     s.id = 'tesseractScript';
     s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js';
@@ -4537,7 +4310,7 @@ async function toggleAppMode() {
   if (opMode) finishOpMode(); // 取消进行中的操作（恢复快照/丢弃草稿）
   saveData(); // 当前模式数据落盘（写入当前模式的独立存储键）
   APP_MODE = target;
-  localStorage.setItem('ccg_app_mode', APP_MODE);
+  localStorage.setItem(modeSwitchKey(), APP_MODE);
   loadData(); // 载入另一套独立数据源（账号/库存/记录整套切换）
   applyAppMode();
   updateAccountSwitcherLabel();
@@ -4552,15 +4325,16 @@ async function toggleAppMode() {
 }
 applyAppMode();
 updateAccountSwitcherLabel();
+applyAppTitle();
 switchTab('collection');
-switchPool('xiari');
+switchPool(defaultPool());
 renderPanels();
 // 启动时弹出「活动结束 → 真实库存模式」提示（选过"不再提醒"则跳过；仅 stock 模式）
 const NOTICE_VERSION = '2.0'; // 更新此版本号会让弹窗重新弹出
 (function showNoticeIfNeeded() {
   if (!isStockMode()) return;
-  const lastDismissed = localStorage.getItem('ccg_notice_version') || '';
-  const dismissed = localStorage.getItem('ccg_notice_dismiss') === '1';
+  const lastDismissed = localStorage.getItem(noticeKey('version')) || '';
+  const dismissed = localStorage.getItem(noticeKey('dismiss')) === '1';
   // 版本升级 或 未选不再提醒 → 弹出
   if (lastDismissed !== NOTICE_VERSION || !dismissed) {
     document.getElementById('noticeModal').style.display = 'flex';
@@ -4571,8 +4345,8 @@ function closeNotice(dontRemind) {
   document.getElementById('noticeModal').style.display = 'none';
   if (dontRemind) {
     try {
-      localStorage.setItem('ccg_notice_dismiss', '1');
-      localStorage.setItem('ccg_notice_version', NOTICE_VERSION);
+      localStorage.setItem(noticeKey('dismiss'), '1');
+      localStorage.setItem(noticeKey('version'), NOTICE_VERSION);
     } catch (e) {}
   }
 }
@@ -4751,9 +4525,14 @@ function closeFloatDraw(e) {
         );
       } catch (e) {}
     } else {
-      // 点击跳转
+      // 点击跳转（dfw 去加购需满 N 抽）
       const href = el.dataset.href;
-      if (href) window.open(href, '_blank', 'noopener');
+      if (!href) return;
+      if (CFG.floatThreshold && totalDraws() < CFG.floatThreshold) {
+        showToast(`⚠️ 满 ${CFG.floatThreshold} 抽才可${CFG.floatLabel || '进入'}`);
+        return;
+      }
+      window.open(href, '_blank', 'noopener');
     }
   }
   el.addEventListener('touchstart', start, { passive: true });

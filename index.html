@@ -69,6 +69,9 @@
 
       <!-- 奖励卡池（个人满赠 + 全员满赠 解锁的卡片，不可手动加减） -->
       <div class="panel" id="rewardPool"></div>
+
+      <!-- 加购图鉴（仅 dfw，满 N 抽解锁，独立板块，展示在奖励卡池之后） -->
+      <div class="panel" id="jiagouSection" style="display:none;"></div>
     </div>
 
     <!-- Tab 2: 操作/录入（真实库存模式=操作菜单：一键保留+许愿卡；手动模式=手动输入+截图识别。由 APP_MODE 切换） -->
@@ -337,6 +340,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
