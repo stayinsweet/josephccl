@@ -1987,6 +1987,49 @@ function matchCardCounts(text, words, validIDs) {
   return { counts: out, order };
 }
 
+// ---------- OCR 容错匹配工具 ----------
+// 归一化：去所有空白（OCR 常在字间插空格）
+function normOcr(s) {
+  return s.replace(/\s+/g, '');
+}
+
+// 字符级编辑距离（Levenshtein），用于容忍 OCR 单个错字
+function editDistance(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = new Array(n + 1);
+  let cur = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i;
+    const ca = a[i - 1];
+    for (let j = 1; j <= n; j++) {
+      const cost = ca === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    const tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[n];
+}
+
+// text 与 known 的最小编辑距离：known 可与 text 中某段（长度差≤1）对齐，
+// 兼顾 OCR 多字/漏字 + 名称被夹在多余文字里的情况
+function minFuzzyDist(text, known) {
+  let best = editDistance(text, known);
+  for (let len = Math.max(1, known.length - 1); len <= known.length + 1; len++) {
+    for (let i = 0; i + len <= text.length; i++) {
+      const d = editDistance(text.slice(i, i + len), known);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
+// 「奖品」前缀可能被 OCR 误识别：奖品 / 关品 / 奖 品 / prize / km / xm
+const PRIZE_LINE_RE = /^([奖关]\s*品|prize|[kx]m(?=\s*\d|\s*[一-鿿]))/i;
+const PRIZE_STRIP_RE = /^([奖关]\s*品|prize|[kx]m)\s*\d*\s*[:：]?\s*/i;
+
 // dfw 具名奖品识别：解析「奖品N:名称」行，按名称映射到录入池卡片 id（加购不参与识别）
 function matchDfwNames(text) {
   const counts = {};
@@ -1997,26 +2040,45 @@ function matchDfwNames(text) {
       if (!nameToId[card.name]) nameToId[card.name] = card.id;
     }
   }
-  // 按名称长度降序，优先匹配更长名称（避免「冰箱贴」误吞「冰箱贴套组」）
+  // 按名称长度降序，优先匹配更长名称（避免「冰箱贴」误吞「冰箱贴组」）
   const knownNames = Object.keys(nameToId).sort((a, b) => b.length - a.length);
+  const normKnowns = knownNames.map(k => ({
+    id: nameToId[k],
+    norm: normOcr(k),
+  }));
 
   const lines = text.split(/\n/);
   let pos = 0;
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    if (!/^奖\s*品/i.test(line)) continue;
+    if (!PRIZE_LINE_RE.test(line)) continue;
     // 去掉「奖品N:」前缀，取名称部分
-    const name = line.replace(/^奖\s*品\s*\d*\s*[:：]\s*/, '').trim();
+    const name = line.replace(PRIZE_STRIP_RE, '').trim();
     if (!name) continue;
-    const normName = name.replace(/\s+/g, '');
-    for (const known of knownNames) {
-      const normKnown = known.replace(/\s+/g, '');
-      if (normName.includes(normKnown)) {
-        const id = nameToId[known];
-        counts[id] = (counts[id] || 0) + 1;
-        if (firstPos[id] === undefined) firstPos[id] = pos;
-        break;
+    const normName = normOcr(name);
+    let matchedId = null;
+
+    // 1) 精确子串匹配（含名称夹在多余文字里、以及正常识别）
+    for (const k of normKnowns) {
+      if (normName.includes(k.norm)) { matchedId = k.id; break; }
+    }
+
+    // 2) 模糊匹配：容忍单个错字（干发帽→干发帆、蛋糕挂件→所糕挂件）
+    if (matchedId === null) {
+      let best = null, bestDist = Infinity, tie = false;
+      for (const k of normKnowns) {
+        // 短名（<3字）易与任意子串撞车，跳过，交给精确匹配
+        if (k.norm.length < 3) continue;
+        const d = minFuzzyDist(normName, k.norm);
+        if (d < bestDist) { bestDist = d; best = k; tie = false; }
+        else if (d === bestDist) tie = true;
       }
+      if (best && !tie && bestDist <= 1) matchedId = best.id;
+    }
+
+    if (matchedId !== null) {
+      counts[matchedId] = (counts[matchedId] || 0) + 1;
+      if (firstPos[matchedId] === undefined) firstPos[matchedId] = pos;
     }
     pos++;
   }
@@ -2136,14 +2198,9 @@ async function handleScreenshots(event) {
           let expectedTotal = 0;
           const lines = fullText.split(/\n/);
           for (const line of lines) {
-            // 去掉行首空白后判断是否以「奖品」开头；容忍「奖 品」中间空格
+            // 去掉行首空白后判断是否以「奖品」开头；容忍「奖 品」空格、OCR 误识别为 km/xm、英文 prize
             const trimmed = line.replace(/^\s+/, '');
-            if (/^奖\s*品/i.test(trimmed)) {
-              expectedTotal++;
-              continue;
-            }
-            // 英文 prize 开头兜底
-            if (/^prize/i.test(trimmed)) expectedTotal++;
+            if (PRIZE_LINE_RE.test(trimmed)) expectedTotal++;
           }
           console.log('检测到奖品总数(按行计): ' + expectedTotal);
           ocrExpectedTotal = expectedTotal; // 存为全局变量
