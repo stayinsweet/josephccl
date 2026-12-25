@@ -478,21 +478,31 @@
       rarityOrder: ['s', 'a', 'b'],
       pngIds: {},
       personalBonus: [
-        { draws: 3, rewards: ['满3抽'] },
-        { draws: 5, rewards: ['满5抽'] },
-        { draws: 10, rewards: ['满10抽'] },
-        { draws: 15, rewards: ['满15抽'] },
-        { draws: 20, rewards: ['满20抽'] },
-        { draws: 25, rewards: ['满25抽'] },
-        { draws: 30, rewards: ['满30抽'] },
+        { draws: 3, rewards: ['3抽小卡'] },
+        { draws: 5, rewards: ['A6索引贴'] },
+        { draws: 10, rewards: ['透卡'] },
+        { draws: 15, rewards: ['大头钥匙扣'] },
+        { draws: 20, rewards: ['大头书签'] },
+        { draws: 25, rewards: ['宝贝唤醒卡'] },
+        { draws: 30, rewards: ['皮革行李牌'] },
+        { draws: 40, rewards: ['立体透卡'] },
+        { draws: 50, rewards: ['黑胶拍立得'] },
+        { draws: 60, rewards: ['双插卡包'] },
+        { draws: 70, rewards: ['亚克力票根'] },
+        { draws: 80, rewards: ['镂空屏风折页'] },
+        { draws: 90, rewards: ['折叠镜'] },
+        { draws: 100, rewards: ['布艺小夜灯'] },
       ],
       rewardImg: dfwRewardImg,
       globalBonus: [
-        { draws: 3000, card: '全员3000抽' },
-        { draws: 5000, card: '全员5000抽' },
-        { draws: 7000, card: '全员7000抽' },
+        { draws: 3000, card: '仿拍立得' },
+        { draws: 5000, card: '硫酸纸吊牌' },
+        { draws: 7000, card: '方卡' },
+        { draws: 10000, card: '拍立得' },
+        { draws: 12000, card: '小卡' },
+        { draws: 14000, card: '明信片' },
       ],
-      globalTotalDraws: 7000,
+      globalTotalDraws: 14698,
       globalPersonalMin: 0,
       extras: [
         {
@@ -531,6 +541,39 @@
           cards: ['宣传礼'],
           cardTier: { 宣传礼: '宣传达标 + 有下单记录' },
         },
+        {
+          key: 'purgeBonus',
+          title: '消除礼',
+          colorClass: 'rw-purge-bonus',
+          confirmKind: 'check',
+          intro: '消除抽数是否达到以下档位？按实际情况勾选（可多选）：',
+          tiers: [
+            {
+              key: '消除大于5',
+              label: '消除 > 5 抽',
+              sub: '消除小卡',
+              rewards: ['消除小卡'],
+            },
+            {
+              key: '消除大于等于15',
+              label: '消除 ≥ 15 抽',
+              sub: '消除小卡 + 小航仔棉花娃娃',
+              rewards: ['消除小卡', '小航仔棉花娃娃'],
+            },
+            {
+              key: '消除大于等于30',
+              label: '消除 ≥ 30 抽',
+              sub: '消除小卡 + 小航仔棉花娃娃 + 棉花娃娃待定',
+              rewards: ['消除小卡', '小航仔棉花娃娃', '棉花娃娃待定'],
+            },
+          ],
+          cards: ['消除小卡', '小航仔棉花娃娃', '棉花娃娃待定'],
+          cardTier: {
+            消除小卡: '消除 > 5 抽',
+            小航仔棉花娃娃: '消除 ≥ 15 抽',
+            棉花娃娃待定: '消除 ≥ 30 抽',
+          },
+        },
       ],
       hasWish: false,
       hasXiaoka: false,
@@ -546,13 +589,16 @@
       ocrNames: true, // 具名奖品识别（「奖品N:名称」按名称匹配，加购不参与）
       rarityCards: {},
       detectPoolTypes: {},
-      stockSyncTime: '2026-12-25 19:52:53', // 库存数据同步时间（库存模式总统计下方展示）
+      stockSyncTime: '2026-12-26 00:00:00', // 库存数据同步时间（库存模式总统计下方展示）
       // 大富翁库存接口：与 ccl 同款云函数，POST {key: 手机号} → {code:0, data:{value: "{qiyu:{id:数量}}"}}
       // 本地联调可指向 mock 服务：python3 generate_dfw_mock.py --serve 8080 → http://127.0.0.1:8080/getValue
       // TODO: 替换为 dfw 真实库存云函数地址（数据由 generate_dfw_mock.py 从 dfw库存.xlsx 生成）
       stockApi:
         'https://josephccl-d3go7vizze88241ba-1456400312.ap-shanghai.app.tcloudbase.com/getDFWValue',
-      registerUrls: { purge: '', wish: '' },
+      registerUrls: {
+        purge: 'https://s.qun100.com/link/am5KLzmGjea',
+        wish: '',
+      },
       floatHref:
         'https://k.weidian.com/qogMXH9p?p=iphone&wfr=BuyercopyURL&share_relation=138c89928b8f5595_1654664813_1',
       floatImg: 'images/dfw/float.jpg',
