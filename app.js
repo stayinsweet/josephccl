@@ -166,6 +166,9 @@ function applyAppTitle() {
   if (qInput) qInput.value = CFG.purgeDefault || 1;
   const qHint = document.querySelector('.purge-quick-hint');
   if (qHint && CFG.purgeQuickHint) qHint.textContent = CFG.purgeQuickHint;
+  // 活动结束弹窗文案（按版本配置）
+  const noticeIntro = document.getElementById('noticeIntro');
+  if (noticeIntro) noticeIntro.innerHTML = CFG.noticeIntro || '';
 }
 
 // ==================== STATE ====================
@@ -179,13 +182,13 @@ function applyAppTitle() {
 function modeSwitchKey() {
   return 'ccg_' + APP_TYPE + '_app_mode';
 }
-// 模式开关：仅单一模式的版本（dfw 只 manual）直接固定；多模式版本读本地存储
+// 模式开关：仅单一模式的版本直接固定；多模式版本读本地存储，
+// 未选择时按 modes[0] 作为默认模式（ccl 默认 stock，dfw 默认 manual）
+const APP_DEFAULT_MODE = (CFG.modes && CFG.modes[0]) || 'stock';
 let APP_MODE =
   CFG.modes && CFG.modes.length === 1
     ? CFG.modes[0]
-    : localStorage.getItem(modeSwitchKey()) === 'manual'
-      ? 'manual'
-      : 'stock';
+    : localStorage.getItem(modeSwitchKey()) || APP_DEFAULT_MODE;
 function isStockMode() {
   return APP_MODE === 'stock';
 }
@@ -4389,6 +4392,7 @@ renderPanels();
 // 启动时弹出「活动结束 → 真实库存模式」提示（选过"不再提醒"则跳过；仅 stock 模式）
 const NOTICE_VERSION = '2.0'; // 更新此版本号会让弹窗重新弹出
 (function showNoticeIfNeeded() {
+  if (CFG.showEndNotice === false) return; // dfw 等版本不弹「活动结束」提示
   if (!isStockMode()) return;
   const lastDismissed = localStorage.getItem(noticeKey('version')) || '';
   const dismissed = localStorage.getItem(noticeKey('dismiss')) === '1';

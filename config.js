@@ -279,6 +279,9 @@
       totalLabel: '双池总抽数',
       collectionLabel: '双池图鉴总进度',
       modes: ['stock', 'manual'],
+      noticeIntro:
+        '奇妙浆果园 ccl 抽抽活动<strong>已经结束</strong>，本应用现已切换为<strong>真实库存模式</strong>。',
+      showEndNotice: true,
       pools: CCL_POOLS,
       poolOrder: ['xiari', 'junuan', 'xiaoka'],
       bonusPools: ['xiari', 'junuan'],
@@ -455,7 +458,10 @@
       subtitle: '——晞光奇遇园',
       totalLabel: '奇遇池总抽数',
       collectionLabel: '奇遇池图鉴总进度',
-      modes: ['stock', 'manual'],
+      modes: ['manual', 'stock'],
+      noticeIntro:
+        '晞光奇遇园 大富翁活动<strong>已经结束</strong>，本应用现已切换为<strong>真实库存模式</strong>。',
+      showEndNotice: false,
       pools: DFW_POOLS,
       poolOrder: ['qiyu'],
       bonusPools: ['qiyu'],
