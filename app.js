@@ -1157,6 +1157,9 @@ function renderOverview() {
         <div class="ov-note">含满赠 + ${(CFG.extras || []).map(g => g.title).join(' + ')}</div>
       </div>
     </div>
+    ${isStockMode() && CFG.stockSyncTime
+      ? `<div class="stock-sync-note">真实数据同步到 ${CFG.stockSyncTime}</div>`
+      : ''}
   `;
 }
 
@@ -2933,8 +2936,12 @@ function showOpResultModal(entry) {
   const accTag = entry.accountName
     ? `（账号：${escapeHtml(entry.accountName)}）`
     : '';
+  // 一键保留/消除：醒目提示——导出 ≠ 参与成功，必须去登记
+  const registerWarn = isWish
+    ? ''
+    : `<div class="register-warning">⚠️ 数据已导出，但<strong>导出 ≠ 参与成功</strong>！<br>请务必点击下方「📝 去登记」完成登记，才算成功参与消除活动。</div>`;
   document.getElementById('opResultBody').innerHTML =
-    `数据已复制到剪切板，并写入「记录」页${accTag}。`;
+    `数据已复制到剪切板，并写入「记录」页${accTag}。` + registerWarn;
   document.getElementById('opResultViewBtn').textContent = isWish
     ? '📖 查看许愿清单'
     : '📖 查看保留图鉴';

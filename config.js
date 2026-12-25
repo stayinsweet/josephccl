@@ -546,6 +546,7 @@
       ocrNames: true, // 具名奖品识别（「奖品N:名称」按名称匹配，加购不参与）
       rarityCards: {},
       detectPoolTypes: {},
+      stockSyncTime: '2026-12-25 19:52:53', // 库存数据同步时间（库存模式总统计下方展示）
       // 大富翁库存接口：与 ccl 同款云函数，POST {key: 手机号} → {code:0, data:{value: "{qiyu:{id:数量}}"}}
       // 本地联调可指向 mock 服务：python3 generate_dfw_mock.py --serve 8080 → http://127.0.0.1:8080/getValue
       // TODO: 替换为 dfw 真实库存云函数地址（数据由 generate_dfw_mock.py 从 dfw库存.xlsx 生成）

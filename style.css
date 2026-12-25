@@ -81,6 +81,18 @@ html, body {
 }
 .btn:active { transform: scale(0.95); }
 .btn-primary { background: linear-gradient(135deg, var(--orange-500),var(--orange-600)); color: white; box-shadow: 0 3px 12px rgba(240,120,48,0.3); }
+.btn-register {
+  background: linear-gradient(135deg, #ff7a6b, var(--danger));
+  color: white;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 4px 16px rgba(224, 85, 85, 0.45);
+  animation: registerPulse 1.6s ease-in-out infinite;
+}
+@keyframes registerPulse {
+  0%, 100% { box-shadow: 0 4px 16px rgba(224, 85, 85, 0.4); transform: scale(1); }
+  50% { box-shadow: 0 6px 26px rgba(224, 85, 85, 0.8); transform: scale(1.03); }
+}
 .btn-outline { background: var(--white); color: var(--orange-600); border: 2px solid var(--orange-300); }
 .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
 .btn-white { color: white; border-color: rgba(255,255,255,0.4); }
@@ -220,6 +232,20 @@ html, body {
 .ov-bar.reward { background: linear-gradient(90deg, var(--pr-color), var(--sp-color)); }
 .ov-pct { font-size: 10px; color: var(--brown-200); margin-top: 3px; text-align: right; }
 .ov-note { font-size: 9px; color: var(--brown-200); margin-top: 4px; opacity: 0.7; }
+.stock-sync-note { font-size: 11px; color: var(--brown-200); margin-top: 10px; text-align: right; }
+.register-warning {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: rgba(224, 85, 85, 0.08);
+  border: 1.5px solid var(--danger);
+  border-radius: 10px;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: left;
+}
+.register-warning strong { color: var(--danger); }
 
 /* 满赠档位行（个人 / 全员共用） */
 .ms-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
