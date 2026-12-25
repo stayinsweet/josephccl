@@ -104,7 +104,12 @@
     { draws: 210, rewards: ['卡套'] },
     { draws: 240, rewards: ['仿真拍立得1'] },
     { draws: 270, rewards: ['仿真拍立得2'] },
-    { draws: 300, rewards: ['许愿卡'], note: '可许愿三张，可叠加', stack: true },
+    {
+      draws: 300,
+      rewards: ['许愿卡'],
+      note: '可许愿三张，可叠加',
+      stack: true,
+    },
   ];
 
   const CCL_REWARD_FILES = {
@@ -297,21 +302,48 @@
           confirmKind: 'radio',
           intro: '选择你的下单时段，解锁对应限时卡',
           tiers: [
-            { key: '0-2', label: '开售 0-2 小时', sub: '限时卡1、2、3', rewards: ['限时卡1', '限时卡2', '限时卡3'] },
-            { key: '3-6', label: '开售 3-6 小时', sub: '限时卡1、2', rewards: ['限时卡1', '限时卡2'] },
-            { key: '7-24', label: '开售 7-24 小时', sub: '限时卡3', rewards: ['限时卡3'] },
+            {
+              key: '0-2',
+              label: '开售 0-2 小时',
+              sub: '限时卡1、2、3',
+              rewards: ['限时卡1', '限时卡2', '限时卡3'],
+            },
+            {
+              key: '3-6',
+              label: '开售 3-6 小时',
+              sub: '限时卡1、2',
+              rewards: ['限时卡1', '限时卡2'],
+            },
+            {
+              key: '7-24',
+              label: '开售 7-24 小时',
+              sub: '限时卡3',
+              rewards: ['限时卡3'],
+            },
           ],
           cards: ['限时卡1', '限时卡2', '限时卡3'],
-          cardTier: { 限时卡1: '0-2h/3-6h', 限时卡2: '0-2h/3-6h', 限时卡3: '0-2h/7-24h' },
+          cardTier: {
+            限时卡1: '0-2h/3-6h',
+            限时卡2: '0-2h/3-6h',
+            限时卡3: '0-2h/7-24h',
+          },
         },
         {
           key: 'promo',
           title: '宣传礼',
           colorClass: 'rw-promo',
           confirmKind: 'bool',
-          intro: '在 xhs/dy/ks 发布奇妙浆果园 ccl 相关内容并满 52👍，且需有盲盒下单记录',
+          intro:
+            '在 xhs/dy/ks 发布奇妙浆果园 ccl 相关内容并满 52👍，且需有盲盒下单记录',
           requiresRecord: true,
-          tiers: [{ key: '宣传达标', label: '宣传已达标（满 52👍）', sub: '宣传卡', rewards: ['宣传卡'] }],
+          tiers: [
+            {
+              key: '宣传达标',
+              label: '宣传已达标（满 52👍）',
+              sub: '宣传卡',
+              rewards: ['宣传卡'],
+            },
+          ],
           cards: ['宣传卡'],
           cardTier: { 宣传卡: '达标+有记录' },
         },
@@ -320,25 +352,62 @@
           title: '柚子限时礼',
           colorClass: 'rw-yuzu',
           confirmKind: 'check',
-          intro: '7.25-7.27是否分别在夏日池 / 橘暖池抽满对应次数？按实际情况勾选（可多选）：',
+          intro:
+            '7.25-7.27是否分别在夏日池 / 橘暖池抽满对应次数？按实际情况勾选（可多选）：',
           tiers: [
-            { key: '柚子夏日10', label: '攻玉杀青 夏日池满 10 抽', sub: '小狗卡', rewards: ['小狗卡'] },
-            { key: '柚子夏日20', label: '攻玉杀青 夏日池满 20 抽', sub: '尖叫之夜 + 小狗卡', rewards: ['尖叫之夜', '小狗卡'] },
-            { key: '柚子橘暖10', label: '攻玉杀青 橘暖池满 10 抽', sub: '蓝柚子', rewards: ['蓝柚子'] },
-            { key: '柚子橘暖20', label: '攻玉杀青 橘暖池满 20 抽', sub: '蓝柚子 + 绿柚子', rewards: ['蓝柚子', '绿柚子'] },
+            {
+              key: '柚子夏日10',
+              label: '攻玉杀青 夏日池满 10 抽',
+              sub: '小狗卡',
+              rewards: ['小狗卡'],
+            },
+            {
+              key: '柚子夏日20',
+              label: '攻玉杀青 夏日池满 20 抽',
+              sub: '尖叫之夜 + 小狗卡',
+              rewards: ['尖叫之夜', '小狗卡'],
+            },
+            {
+              key: '柚子橘暖10',
+              label: '攻玉杀青 橘暖池满 10 抽',
+              sub: '蓝柚子',
+              rewards: ['蓝柚子'],
+            },
+            {
+              key: '柚子橘暖20',
+              label: '攻玉杀青 橘暖池满 20 抽',
+              sub: '蓝柚子 + 绿柚子',
+              rewards: ['蓝柚子', '绿柚子'],
+            },
           ],
           cards: ['小狗卡', '尖叫之夜', '蓝柚子', '绿柚子'],
-          cardTier: { 小狗卡: '夏日满10', 尖叫之夜: '夏日满20', 蓝柚子: '橘暖满10/20', 绿柚子: '橘暖满20' },
+          cardTier: {
+            小狗卡: '夏日满10',
+            尖叫之夜: '夏日满20',
+            蓝柚子: '橘暖满10/20',
+            绿柚子: '橘暖满20',
+          },
         },
         {
           key: 'purgeBonus',
           title: '一键消除',
           colorClass: 'rw-purge-bonus',
           confirmKind: 'check',
-          intro: '使用「一键保留」消除的卡牌张数是否达到以下档位？按实际情况勾选（可多选）：',
+          intro:
+            '使用「一键保留」消除的卡牌张数是否达到以下档位？按实际情况勾选（可多选）：',
           tiers: [
-            { key: '消除满5', label: '一键消除满 5 张', sub: '消除5', rewards: ['消除5'] },
-            { key: '消除满15', label: '一键消除满 15 张', sub: '消除5 + 消除15', rewards: ['消除5', '消除15'] },
+            {
+              key: '消除满5',
+              label: '一键消除满 5 张',
+              sub: '消除5',
+              rewards: ['消除5'],
+            },
+            {
+              key: '消除满15',
+              label: '一键消除满 15 张',
+              sub: '消除5 + 消除15',
+              rewards: ['消除5', '消除15'],
+            },
           ],
           cards: ['消除5', '消除15'],
           cardTier: { 消除5: '一键消除 ≥ 5 张', 消除15: '一键消除 ≥ 15 张' },
@@ -356,7 +425,15 @@
       ocr: true,
       rarityCards: CCL_RARITY_CARDS,
       detectPoolTypes: {
-        xiari: ['日常卡', '音乐卡', '涂鸦卡', '路透卡', '拍立得', '镂空卡', '衣料卡'],
+        xiari: [
+          '日常卡',
+          '音乐卡',
+          '涂鸦卡',
+          '路透卡',
+          '拍立得',
+          '镂空卡',
+          '衣料卡',
+        ],
         junuan: ['角色卡', '拼图卡', '月历卡', '工艺卡', '未公开角色卡'],
       },
       stockApi:
@@ -378,7 +455,7 @@
       subtitle: '——晞光奇遇园',
       totalLabel: '奇遇池总抽数',
       collectionLabel: '奇遇池图鉴总进度',
-      modes: ['manual'],
+      modes: ['stock', 'manual'],
       pools: DFW_POOLS,
       poolOrder: ['qiyu'],
       bonusPools: ['qiyu'],
@@ -418,7 +495,14 @@
           colorClass: 'rw-limited',
           confirmKind: 'bool',
           intro: '是否在开售后前 12 小时下单（12.01 中午 12 点开售）？',
-          tiers: [{ key: '限时前12小时', label: '前 12 小时下单', sub: '限时礼', rewards: ['限时礼'] }],
+          tiers: [
+            {
+              key: '限时前12小时',
+              label: '前 12 小时下单',
+              sub: '限时礼',
+              rewards: ['限时礼'],
+            },
+          ],
           cards: ['限时礼'],
           cardTier: { 限时礼: '开售前 12 小时下单' },
         },
@@ -427,9 +511,17 @@
           title: '宣传礼',
           colorClass: 'rw-promo',
           confirmKind: 'bool',
-          intro: '11.21-12.24 在抖音/小红书发布宣传帖并集满 30 赞，且有下单记录',
+          intro:
+            '11.21-12.24 在抖音/小红书发布宣传帖并集满 30 赞，且有下单记录',
           requiresRecord: true,
-          tiers: [{ key: '宣传达标', label: '宣传已达标（满 30 赞）', sub: '宣传礼', rewards: ['宣传礼'] }],
+          tiers: [
+            {
+              key: '宣传达标',
+              label: '宣传已达标（满 30 赞）',
+              sub: '宣传礼',
+              rewards: ['宣传礼'],
+            },
+          ],
           cards: ['宣传礼'],
           cardTier: { 宣传礼: '宣传达标 + 有下单记录' },
         },
@@ -448,7 +540,11 @@
       ocrNames: true, // 具名奖品识别（「奖品N:名称」按名称匹配，加购不参与）
       rarityCards: {},
       detectPoolTypes: {},
-      stockApi: '',
+      // 大富翁库存接口：与 ccl 同款云函数，POST {key: 手机号} → {code:0, data:{value: "{qiyu:{id:数量}}"}}
+      // 本地联调可指向 mock 服务：python3 generate_dfw_mock.py --serve 8080 → http://127.0.0.1:8080/getValue
+      // TODO: 替换为 dfw 真实库存云函数地址（数据由 generate_dfw_mock.py 从 dfw库存.xlsx 生成）
+      stockApi:
+        'https://josephccl-d3go7vizze88241ba-1456400312.ap-shanghai.app.tcloudbase.com/getDFWValue',
       registerUrls: { purge: '', wish: '' },
       floatHref:
         'https://k.weidian.com/qogMXH9p?p=iphone&wfr=BuyercopyURL&share_relation=138c89928b8f5595_1654664813_1',
