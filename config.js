@@ -458,10 +458,11 @@
       subtitle: '——晞光奇遇园',
       totalLabel: '奇遇池总抽数',
       collectionLabel: '奇遇池图鉴总进度',
-      modes: ['manual', 'stock'],
+      modes: ['stock', 'manual'],
       noticeIntro:
         '晞光奇遇园 大富翁活动<strong>已经结束</strong>，本应用现已切换为<strong>真实库存模式</strong>。',
-      showEndNotice: false,
+      showEndNotice: true,
+      autoRefreshStock: true, // 启动时若本地已存有绑定手机号的账号，自动刷新其远程库存
       pools: DFW_POOLS,
       poolOrder: ['qiyu'],
       bonusPools: ['qiyu'],
@@ -597,7 +598,7 @@
         'https://josephccl-d3go7vizze88241ba-1456400312.ap-shanghai.app.tcloudbase.com/getDFWValue',
       registerUrls: {
         purge: 'https://s.qun100.com/link/am5KLzmGjea',
-        wish: '',
+        wish: 'https://s.qun100.com/link/am5KLzmGjea',
       },
       floatHref:
         'https://k.weidian.com/qogMXH9p?p=iphone&wfr=BuyercopyURL&share_relation=138c89928b8f5595_1654664813_1',

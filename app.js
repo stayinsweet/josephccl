@@ -4062,9 +4062,32 @@ async function changeAccountPhone(id) {
     `✅ 已改绑 ${phoneMask(input)} 并更新库存（双池 ${totalDraws()} 张）`,
   );
 }
+// 启动时自动刷新：库存模式下，为本地已绑定手机号的账号重新拉取远程库存
+async function autoRefreshStocks() {
+  if (!CFG.autoRefreshStock || !isStockMode()) return;
+  const ids = accountOrder.filter(id => accounts[id] && accounts[id].phone);
+  if (ids.length === 0) return;
+  let ok = 0;
+  for (const id of ids) {
+    const counts = await fetchStockByPhone(accounts[id].phone);
+    if (counts) {
+      accounts[id].cardCounts = counts;
+      ok++;
+    }
+  }
+  if (ok > 0) {
+    loadActiveAccountIntoGlobals();
+    saveData();
+    updateStats();
+    renderPanels();
+    renderCollection();
+    if (currentTab === 'entry') renderEntry();
+    if (currentTab === 'history') renderHistory();
+    updateAccountSwitcherLabel();
+  }
+}
 // 库存模式：按已绑手机号重新查询远程库存并覆盖本地（不改变绑定）
-async function refreshAccountStock(id) {
-  if (!isStockMode()) return;
+async function refreshAccountStock(id) {  if (!isStockMode()) return;
   const acc = accounts[id];
   if (!acc) return;
   if (!acc.phone) {
@@ -4411,6 +4434,7 @@ const NOTICE_VERSION = '2.0'; // 更新此版本号会让弹窗重新弹出
   }
 })();
 renderStockPhoneRows(); // 公告弹窗多号码输入框初始化
+autoRefreshStocks(); // 启动时自动刷新本地已绑号账号的远程库存（dfw 库存模式）
 function closeNotice(dontRemind) {
   document.getElementById('noticeModal').style.display = 'none';
   if (dontRemind) {
