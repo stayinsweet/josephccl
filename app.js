@@ -4144,7 +4144,9 @@ async function fetchStockByPhone(phone) {
     });
     const json = await res.json();
     if (json.code !== 0 || !json.data || !json.data.value) return null;
-    const counts = JSON.parse(json.data.value);
+    // value 可能是 JSON 字符串（ccl）或已解析的对象（dfw），统一兼容
+    const raw = json.data.value;
+    const counts = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!counts || typeof counts !== 'object') return null;
     // 规范化：补齐三池 + 过滤无效 id（小卡池库存也随手机号同步）
     const out = emptyCounts();
